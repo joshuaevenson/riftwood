@@ -44,7 +44,7 @@
         <div class="portrait"></div>
         <div class="status"><strong>Gigi</strong><div id="hearts" role="img"></div></div>
       </div>
-      <h1><i></i>Riftwood Glade<i></i></h1>
+      <h1><i></i><span id="area">Riftwood Glade</span><i></i></h1>
       <div class="tools">
         <div id="purse" class="frame"><svg><use href="#coin"/></svg><span class="gold"></span></div>
         <button id="sound" class="frame" aria-label="Mute sound"><svg><use href="#volume"/></svg></button>
@@ -53,6 +53,12 @@
         </button>
       </div>
     </header>
+    <button id="exit" aria-label="Go south to Riftwood Fork">
+      <svg viewBox="0 0 24 16" aria-hidden="true">
+        <path fill="#211429" d="M0 0h6v3h4v3h4V3h4V0h6v7h-4v3h-4v3h-2v2h-4v-2H8v-3H4V7H0z"/>
+        <path fill="currentColor" d="M2 2h3v3h4v3h6V5h4V2h3v4h-4v3h-4v3h-4V9H6V6H2z"/>
+      </svg>
+    </button>
     <div id="hint" hidden><button class="frame" id="visit"><kbd>E</kbd> Potion shop</button></div>
     <p id="note" class="frame" role="status" hidden></p>
     <footer class="frame">
@@ -74,7 +80,8 @@
         </div>
         <div id="help" hidden>
           <p>Move with WASD, arrow keys, or tap the ground.</p>
-          <p>Hold Space or tap the raptor to cast Dark Bolt up close. Press Q to heal.</p>
+          <p>Follow the path south to Riftwood Fork or north to the Glade. Tap the arrow to travel.</p>
+          <p>Hold Space or tap a raptor to cast Dark Bolt up close. Press Q to heal.</p>
           <p>Tap the shop or press E at the door.</p>
         </div>
         <p id="message" hidden></p>

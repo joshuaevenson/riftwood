@@ -1,6 +1,6 @@
 # Gigi — project handoff
 
-This guide applies to the whole repository. The first playable screen, **Riftwood Glade**, is complete. The user liked this version. Start by playing it and build on the existing game. No follow-up feature has been chosen yet.
+This guide applies to the whole repository. The two playable screens are **Riftwood Glade** and **Riftwood Fork**. Start by playing them and build on the existing game.
 
 ## User direction
 
@@ -12,11 +12,12 @@ This guide applies to the whole repository. The first playable screen, **Riftwoo
 
 ## Current playable version
 
-The clearing has an apothecary in the upper left, a glowing rift in the upper right and one roaming raptor. The rift and ley lines are scenery for now. Gigi can explore safely around the shop entrance. Approaching the raptor starts a chase.
+The Glade has an apothecary in the upper left, a glowing rift in the upper right and one roaming raptor. The rift and ley lines are scenery for now. Gigi can explore safely around the shop entrance. Follow the path south to the Fork, a semi-open field with one raptor on each branch. The left and right paths end at the screen edges. Head north to return to the Glade. Approaching a raptor starts a chase.
 
 | Action | Keyboard | Mouse or touch |
 | --- | --- | --- |
 | Move | WASD or arrows | Select a point on the ground |
+| Change screens | Walk down the Glade path or up the Fork path | Tap the gold arrow |
 | Cast | Press or hold Space | Tap the raptor to approach and cast, or use Dark Bolt |
 | Shop | E near the door | Tap the cottage |
 | Heal | Q | Tap Potion |
@@ -25,22 +26,22 @@ The clearing has an apothecary in the upper left, a glowing rift in the upper ri
 These are the current tuning choices, open to iteration.
 
 - Gigi starts with 5 hearts, 10 gold and 1 potion. A potion costs 5 gold and restores up to 3 hearts.
-- Dark Bolt auto-targets within 239 world pixels and has a 0.52-second cooldown. Four hits defeat the raptor and award 10 gold.
-- The browser saves hearts, gold, potions and raptor health in localStorage under `gigi.riftwood.v1`. Reloading resets positions. A defeated raptor stays defeated. Use **Pause → Start over** to replay. Losing all hearts clears the save and offers a retry.
+- Dark Bolt auto-targets the nearest raptor within 239 world pixels and has a 0.52-second cooldown. Tapping a raptor targets it directly. Four hits defeat each raptor and award 10 gold.
+- The browser saves the current area, hearts, gold, potions and each raptor's health in localStorage under `gigi.riftwood.v1`. Original saves load in the Glade with both Fork raptors at full health. Reloading resets positions in the saved area. Defeated raptors stay defeated. Use **Pause → Start over** to replay. Losing all hearts clears the save and offers a retry in the Glade.
 
 ## Where to work
 
 - `src/main.ts` contains the Phaser 3.90 `Clearing` scene, sprite frames, input, combat, effects, shop, menus and saves.
 - `src/field.ts` defines walkable boundaries, the door and spell reach. Positions use the characters’ feet on a 1672 × 941 background. If the map changes, check both the boundary coordinates and the pointer hit areas in `src/main.ts`.
 - `index.html` and `src/style.css` provide the HUD, menus and responsive controls over the Phaser canvas. Keep keyboard, pointer and touch interactions working together.
-- `public/riftwood.png`, `public/actors.png` and `public/bolt.svg` are the original art. The actor sheet also supplies Gigi’s HUD portrait. Keep the pixel-art style, dark pigtails, red ribbons, purple cloak and readable combat silhouettes.
+- `public/riftwood.png` and `public/fork.png` are the backgrounds. `public/actors.png` supplies the sprites and Gigi’s HUD portrait. `public/bolt.svg` is the spell icon. Keep the pixel-art style, dark pigtails, red ribbons, purple cloak and readable combat silhouettes.
 - `src/audio.ts` synthesizes effects with Web Audio. `README.md` provides player and hosting instructions.
 
 ## Run, verify and host
 
 1. On a fresh checkout, run `npm ci`. Start the game with `npm run dev -- --host 127.0.0.1` and open the URL Vite prints, usually `http://127.0.0.1:5173/`.
 2. For browser tests, install Chromium once with `npx playwright install chromium` or set `CHROMIUM_PATH` to an existing executable. Run `npm test`. Its pretest runs `npm run build` for TypeScript checking and the Vite production build.
-3. All five Playwright tests passed at the initial handoff. `tests/game.spec.ts` covers shopping, persistence, combat, healing, retry, reset and touch. `tests/hosting.spec.ts` checks a production build under `/gigi/`. Tests use ports 5173 and 4182. For visual changes, inspect the screenshots in `test-results/` and play through the affected interaction.
+3. `tests/game.spec.ts` covers travel, shopping, save compatibility, combat, healing, retry, reset and touch. `tests/hosting.spec.ts` checks a production build under `/gigi/`. Tests use ports 5173 and 4182. For visual changes, inspect the screenshots in `test-results/` and play through the affected interaction.
 4. Use `npm run preview` after building to check the production version. Keep Vite’s relative base (`./`) so the game works in a subdirectory. Publish the contents of `dist/` to a static host. The initial handoff included a local `riftwood-web.zip` and no public deployment. The ZIP is ignored by Git and must be regenerated separately when packaging a new build.
 
 Update this guide when the user changes direction or the playable baseline changes substantially.

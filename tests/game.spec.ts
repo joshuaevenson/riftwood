@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 
+function savedGame(page: Page) {
+  return page.evaluate(() => JSON.parse(localStorage['gigi.riftwood.v1']))
+}
+
 async function tap(page: Page, x: number, y: number) {
   const rect = (await page.locator('canvas').boundingBox())!
   await page.mouse.click(rect.x + x / 1672 * rect.width, rect.y + y / 941 * rect.height)
@@ -59,6 +63,63 @@ test('the raptor can defeat Gigi and retry restores her health', async ({ page }
   await expect(page.locator('#overlay')).toBeHidden()
 })
 
+test('walk south, fight both raptors independently and return to the Glade', async ({ page }) => {
+  const area = page.locator('#area')
+  await page.keyboard.down('ArrowDown')
+  await expect(area).toHaveText('Riftwood Fork')
+  await page.keyboard.up('ArrowDown')
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: 'test-results/fork.png' })
+  await expect(page.locator('#interact')).toBeHidden()
+  await page.keyboard.press('KeyE')
+  await expect(page.locator('#shop')).toBeHidden()
+
+  await tap(page, 410, 463)
+  await expect.poll(() => savedGame(page)).toMatchObject({ west: 3, east: 4, raptor: 4 })
+  await page.reload()
+  await expect(area).toHaveText('Riftwood Fork')
+  expect(await savedGame(page)).toMatchObject({ west: 3, east: 4 })
+  await tap(page, 410, 463)
+  await page.keyboard.down('Space')
+  await expect(page.locator('.gold')).toHaveText('20', { timeout: 9000 })
+  await page.keyboard.up('Space')
+  expect(await savedGame(page)).toMatchObject({ west: 0, east: 4 })
+
+  await tap(page, 1262, 508)
+  await page.keyboard.down('Space')
+  await expect(page.locator('.gold')).toHaveText('30', { timeout: 9000 })
+  await page.keyboard.up('Space')
+  await page.locator('#exit').click()
+  await expect(area).toHaveText('Riftwood Glade')
+  expect(await savedGame(page)).toMatchObject({ west: 0, east: 0, raptor: 4, gold: 30 })
+  await tap(page, 470, 335)
+  await expect(page.locator('#shop')).toBeVisible()
+})
+
+test('an original save opens the new path and starting over resets both areas', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage['gigi.riftwood.v1'] = JSON.stringify({ hearts: 3, potions: 2, gold: 15, raptor: 0 })
+  })
+  await page.reload()
+  await expect(page.locator('.gold')).toHaveText('15')
+  await tap(page, 836, 836)
+  await expect(page.locator('#area')).toHaveText('Riftwood Fork')
+  await expect(page.locator('#hearts .empty')).toHaveCount(2)
+  await expect(page.locator('#count')).toHaveText('×2')
+  await page.keyboard.down('w')
+  await expect(page.locator('#area')).toHaveText('Riftwood Glade')
+  await page.keyboard.up('w')
+  await page.locator('#exit').click()
+  await expect(page.locator('#area')).toHaveText('Riftwood Fork')
+  await tap(page, 1262, 508)
+  await expect.poll(() => savedGame(page)).toMatchObject({ raptor: 0, west: 4, east: 3 })
+  await page.keyboard.press('Escape')
+  await page.locator('#restart').click()
+  await page.locator('#restart').click()
+  await expect(page.locator('#area')).toHaveText('Riftwood Glade')
+  expect(await savedGame(page)).toMatchObject({ gold: 10, raptor: 4, west: 4, east: 4 })
+})
+
 test('touch controls in portrait and landscape', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   await page.goto('http://127.0.0.1:5173/')
@@ -69,8 +130,14 @@ test('touch controls in portrait and landscape', async ({ browser }) => {
   await expect(page.locator('#shop')).toBeVisible({ timeout: 9000 })
   await page.locator('#buy').tap()
   await page.locator('#resume').tap()
+  await page.locator('#exit').tap()
+  await expect(page.locator('#area')).toHaveText('Riftwood Fork')
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: 'test-results/fork-portrait.png' })
   await page.setViewportSize({ width: 844, height: 390 })
   await page.screenshot({ path: 'test-results/landscape.png' })
+  await page.locator('#exit').tap()
+  await expect(page.locator('#area')).toHaveText('Riftwood Glade')
   await page.locator('#pause').tap()
   await expect(page.locator('#help')).toBeVisible()
   await page.close()

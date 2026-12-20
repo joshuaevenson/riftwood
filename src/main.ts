@@ -1,32 +1,51 @@
 import Phaser from 'phaser'
 import { AudioFX } from './audio'
-import { direction, distance, door, height, reach, step, walkable, width, type Point } from './field'
+import { atExit, exits, direction, distance, door, height, reach, step, walkable, width, type Area, type Point } from './field'
 
 const ui = (id: string) => document.getElementById(id)!
 const audio = new AudioFX()
 const saveKey = 'gigi.riftwood.v1'
-const initial = () => ({ hearts: 5, gold: 10, potions: 1, raptor: 4 })
+const initial = () => ({
+  area: 'glade' as Area, hearts: 5, gold: 10, potions: 1, raptor: 4, west: 4, east: 4,
+})
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(saveKey) ?? 'null')
-    if (data && Object.keys(initial()).every(key => Number.isInteger(data[key]) && data[key] >= 0)
-        && data.hearts > 0 && data.hearts <= 5 && data.raptor <= 4) return data as ReturnType<typeof initial>
+    // Original saves contain just the glade raptor and Gigi's inventory.
+    const stats = { area: 'glade', west: 4, east: 4, ...data }
+    if ((stats.area === 'glade' || stats.area === 'fork') &&
+        [stats.hearts, stats.gold, stats.potions, stats.raptor, stats.west, stats.east]
+          .every(n => Number.isInteger(n) && n >= 0) &&
+        stats.hearts > 0 && stats.hearts <= 5 && Math.max(stats.raptor, stats.west, stats.east) <= 4) {
+      return stats as ReturnType<typeof initial>
+    }
   } catch { /* Private browsing can disable storage. */ }
   return initial()
 }
 
 type Menu = 'pause' | 'shop' | 'defeat' | 'restart'
-type Target = Point & { action?: 'shop' | 'attack' }
+type Raptor = {
+  id: 'raptor' | 'west' | 'east'
+  home: Point
+  sprite: Sprite
+  shade: Phaser.GameObjects.Ellipse
+  chasing: boolean
+  bite: number
+  stun: number
+  push: Point
+}
+type Target = Point & { shop?: boolean; enemy?: Raptor }
 type Sprite = Phaser.GameObjects.Sprite
 
 class Clearing extends Phaser.Scene {
   private stats = load()
   private gigi!: Sprite
-  private raptor!: Sprite
+  private background!: Phaser.GameObjects.Image
+  private raptors: Raptor[] = []
   private shade!: Phaser.GameObjects.Ellipse
-  private raptorShade!: Phaser.GameObjects.Ellipse
   private bar!: Phaser.GameObjects.Graphics
   private ambient!: Phaser.GameObjects.Graphics
+  private effects!: Phaser.GameObjects.Container
   private motes = Array.from({ length: 58 }, (_, i) => ({
     x: i < 20 ? 1309 + Phaser.Math.Between(-68, 68) : Phaser.Math.Between(105, 1585),
     y: Phaser.Math.Between(245, 845), phase: Math.random() * 6.28,
@@ -39,19 +58,16 @@ class Clearing extends Phaser.Scene {
   private clock = 0
   private cooldown = 0
   private invulnerable = 0
-  private stun = 0
-  private push = { x: 0, y: 0 }
-  private bite = 0
-  private chasing = false
   private toastTime = 0
 
   preload() {
     this.load.image('glade', './riftwood.png')
+    this.load.image('fork', './fork.png')
     this.load.image('actors', './actors.png')
   }
 
   create() {
-    this.add.image(0, 0, 'glade').setOrigin(0)
+    this.background = this.add.image(0, 0, 'glade').setOrigin(0)
     this.ambient = this.add.graphics()
     // Each row uses the same foot baseline. Trim the transparent gutters between poses.
     const atlas = this.textures.get('actors')
@@ -62,26 +78,59 @@ class Clearing extends Phaser.Scene {
       atlas.add(String(r * 4 + c), 0, cx - w / 2, [12, 325, 637, 960][r], w, r === 3 ? 266 : 294)
     }))
     this.shade = this.add.ellipse(0, 0, 91, 25, 0x08061c, .55)
-    this.raptorShade = this.add.ellipse(0, 0, 134, 30, 0x08061c, .55)
     this.gigi = this.add.sprite(0, 0, 'actors', '0').setOrigin(.5, 1).setScale(.37)
-    this.raptor = this.add.sprite(0, 0, 'actors', '12').setOrigin(.5, 1).setScale(.48)
     this.bar = this.add.graphics().setDepth(height)
-    this.positionActors()
+    this.effects = this.add.container().setDepth(990)
+    this.enter(this.stats.area)
     this.bindControls()
+  }
+
+  private spawn(id: Raptor['id'], x: number, y: number) {
+    if (!this.stats[id]) return
+    const shade = this.add.ellipse(x, y - 6, 134, 30, 0x08061c, .55)
+    const sprite = this.add.sprite(x, y, 'actors', '12').setOrigin(.5, 1).setScale(.48)
+    this.raptors.push({ id, home: { x, y }, sprite, shade, chasing: false,
+      bite: 0, stun: 0, push: { x: 0, y: 0 } })
+  }
+
+  private enter(area: Area, travelling = false) {
+    this.cancelTarget()
+    this.tweens.killTweensOf(this.effects.list)
+    this.effects.removeAll(true)
+    for (const { sprite, shade } of this.raptors) {
+      sprite.destroy()
+      shade.destroy()
+    }
+    this.raptors = []
+    this.bar.clear()
+    this.stats.area = area
+    const glade = area === 'glade'
+    this.background.setTexture(area).setDisplaySize(width, height)
+    if (glade) this.spawn('raptor', 1170, 545)
+    else {
+      this.spawn('west', 410, 525)
+      this.spawn('east', 1262, 570)
+    }
+    const name = glade ? 'Riftwood Glade' : 'Riftwood Fork'
+    ui('area').textContent = name
+    ui('screen').setAttribute('aria-label', 'Gigi in ' + name)
+    document.title = 'Gigi • ' + name
+    ui('exit').classList.toggle('north', !glade)
+    ui('exit').setAttribute('aria-label', glade ? 'Go south to Riftwood Fork' : 'Return north to Riftwood Glade')
+    ui('interact').hidden = !glade
+    ui('note').hidden = true
+    this.toastTime = 0
+    if (glade && !travelling) this.gigi.setPosition(770, 637)
+    else this.gigi.setPosition(exits[area].x, glade ? 710 : 280)
+    this.gigi.clearTint()
+    this.face({ x: 0, y: travelling && glade ? -1 : 1 }, 0)
+    this.clock = this.cooldown = this.invulnerable = 0
+    if (travelling) this.cameras.main.fadeIn(220, 6, 9, 21)
     this.refresh()
   }
 
-  private positionActors() {
-    this.gigi.setPosition(770, 637).setFrame('0').setFlipX(false).clearTint()
-    this.raptor.setPosition(1170, 545).setFrame('12').setFlipX(false).clearTint()
-    this.facing = { x: 0, y: 1 }
-    this.clock = this.cooldown = this.invulnerable = this.stun = this.bite = 0
-    this.chasing = false
-    this.cancelTarget()
-  }
-
   private refresh() {
-    const { hearts, gold, potions, raptor } = this.stats
+    const { hearts, gold, potions } = this.stats
     ui('hearts').innerHTML = Array.from({ length: 5 }, (_, i) =>
       '<svg class="' + (i < hearts ? '' : 'empty') + '"><use href="#heart"/></svg>').join('')
     ui('hearts').setAttribute('aria-label', hearts + ' of 5 hearts')
@@ -92,9 +141,6 @@ class Clearing extends Phaser.Scene {
     const buy = ui('buy') as HTMLButtonElement
     buy.disabled = gold < 5
     if (buy.disabled) ui('stock').textContent += ' • Need 5 gold'
-    this.raptor.setVisible(!!raptor)
-    this.raptorShade.setVisible(!!raptor)
-    if (!raptor) this.bar.clear()
     try {
       if (hearts) localStorage.setItem(saveKey, JSON.stringify(this.stats))
       else localStorage.removeItem(saveKey)
@@ -107,7 +153,7 @@ class Clearing extends Phaser.Scene {
     this.toastTime = seconds
   }
 
-  private get nearShop() { return distance(this.gigi, door) < 148 }
+  private get nearShop() { return this.stats.area === 'glade' && distance(this.gigi, door) < 148 }
 
   private show(menu?: Menu) {
     this.menu = menu
@@ -116,7 +162,7 @@ class Clearing extends Phaser.Scene {
     ui('hint').hidden = true
     ui('note').hidden = true
     ui('overlay').hidden = !menu
-    for (const id of ['world', 'pause', 'sound', 'cast', 'drink', 'interact']) ui(id).inert = !!menu
+    for (const id of ['world', 'exit', 'pause', 'sound', 'cast', 'drink', 'interact']) ui(id).inert = !!menu
     if (!menu) {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       return
@@ -127,7 +173,7 @@ class Clearing extends Phaser.Scene {
     ui('shop').hidden = menu !== 'shop'
     ui('help').hidden = menu !== 'pause'
     ui('message').hidden = menu === 'shop' || menu === 'pause'
-    ui('message').textContent = menu === 'defeat' ? 'The raptor got you this time.' : 'Reset your potions, gold and the raptor?'
+    ui('message').textContent = menu === 'defeat' ? 'The raptor got you this time.' : 'Reset your potions, gold and all raptors?'
     ui('resume').hidden = menu === 'defeat'
     ui('resume').textContent = menu === 'shop' ? 'Leave shop' : menu === 'restart' ? 'Cancel' : 'Resume'
     ui('restart').hidden = menu === 'shop'
@@ -137,6 +183,7 @@ class Clearing extends Phaser.Scene {
   }
 
   private interact() {
+    if (this.stats.area !== 'glade') return this.note('The shop is north in Riftwood Glade')
     if (this.nearShop) {
       audio.chime()
       this.show('shop')
@@ -176,7 +223,7 @@ class Clearing extends Phaser.Scene {
     window.addEventListener('keyup', event => this.keys.delete(event.code))
     window.addEventListener('blur', () => {
       this.keys.clear()
-      if (!this.menu && this.chasing) this.show('pause')
+      if (!this.menu && this.raptors.some(r => r.chasing)) this.show('pause')
     })
     window.addEventListener('pointerdown', () => audio.unlock())
     ui('pause').onclick = () => this.show('pause')
@@ -190,8 +237,7 @@ class Clearing extends Phaser.Scene {
     ui('restart').onclick = () => {
       if (this.menu === 'pause') return this.show('restart')
       this.stats = initial()
-      this.positionActors()
-      this.refresh()
+      this.enter('glade')
       this.show()
     }
     ui('buy').onclick = () => {
@@ -205,18 +251,26 @@ class Clearing extends Phaser.Scene {
     ui('visit').onclick = ui('interact').onclick = () => this.interact()
     ui('drink').onclick = () => this.drink()
     ui('cast').onclick = () => this.cast()
+    ui('exit').onclick = () => {
+      this.cancelTarget()
+      this.target = exits[this.stats.area]
+    }
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.menu) return
       const { x, y } = pointer
       this.cancelTarget()
-      if (x > 250 && x < 694 && y > 110 && y < 438) {
+      const area = this.stats.area
+      const enemy = this.closest({ x, y: y + 62 }, 102)
+      if (area === 'glade' && x > 250 && x < 694 && y > 110 && y < 438) {
         if (this.nearShop) this.interact()
-        else this.target = { ...door, action: 'shop' }
-      } else if (this.stats.raptor && distance({ x, y: y + 62 }, this.raptor) < 102) {
-        if (distance(this.gigi, this.raptor) <= reach) this.cast()
-        else this.target = { x, y, action: 'attack' }
+        else this.target = { ...door, shop: true }
+      } else if (enemy) {
+        if (distance(this.gigi, enemy.sprite) <= reach) this.cast(enemy)
+        else this.target = { x, y, enemy }
+      } else if (Math.abs(x - exits[area].x) <= 100 && (area === 'glade' ? y >= 770 : y <= 180)) {
+        this.target = exits[area]
       } else {
-        this.target = walkable(pointer)
+        this.target = walkable(area, pointer)
         this.marker = this.add.circle(this.target.x, this.target.y, 13).setStrokeStyle(3, 0xffe8a1, .84)
       }
     })
@@ -242,15 +296,15 @@ class Clearing extends Phaser.Scene {
     let stride = 295 * dt
     if (dx || dy) this.cancelTarget()
     else if (this.target) {
-      const attack = this.target.action === 'attack'
-      const target = attack ? this.raptor : this.target
+      const attack = this.target.enemy
+      const target = attack?.sprite ?? this.target
       const d = distance(this.gigi, target)
       if (attack && d <= reach) {
-        if (!this.cooldown) { this.cast(); this.cancelTarget() }
+        if (!this.cooldown) { this.cast(attack); this.cancelTarget() }
         return
       }
       if (d < 4) {
-        const shop = this.target.action === 'shop'
+        const shop = this.target.shop
         this.cancelTarget()
         if (shop) this.interact()
         return
@@ -261,16 +315,21 @@ class Clearing extends Phaser.Scene {
     }
     if (dx || dy) {
       const dir = direction({ x: 0, y: 0 }, { x: dx, y: dy })
-      const next = step(this.gigi, dir, stride)
+      const next = step(this.stats.area, this.gigi, dir, stride)
       this.gigi.setPosition(next.x, next.y)
       this.face(dir, Math.floor(this.clock * 10) % 4)
+      if (atExit(this.stats.area, next)) {
+        this.enter(exits[this.stats.area].to, true)
+        return
+      }
     } else this.face(this.facing, 0)
     if (this.keys.has('Space')) this.cast()
   }
 
   private burst(at: Point, color: number) {
     for (let i = 0; i < 18; i++) {
-      const bit = this.add.rectangle(at.x, at.y - 48, 8, 8, i % 3 ? color : 0xffedba).setDepth(1000)
+      const bit = this.add.rectangle(at.x, at.y - 48, 8, 8, i % 3 ? color : 0xffedba)
+      this.effects.add(bit)
       this.tweens.add({
         targets: bit, x: at.x + Phaser.Math.Between(-84, 84), y: at.y - Phaser.Math.Between(12, 152),
         angle: 90, alpha: 0, duration: 510, ease: 'Quad.Out', onComplete: () => bit.destroy(),
@@ -279,7 +338,8 @@ class Clearing extends Phaser.Scene {
   }
 
   private lightning(start: Point, end: Point) {
-    const arc = this.add.graphics().setDepth(990)
+    const arc = this.add.graphics()
+    this.effects.add(arc)
     const line = (a: Point, b: Point, segments: number, size: number) => {
       const points = [a]
       for (let i = 1; i < segments; i++) {
@@ -299,73 +359,88 @@ class Clearing extends Phaser.Scene {
     this.tweens.add({ targets: arc, alpha: 0, duration: 178, delay: 60, onComplete: () => arc.destroy() })
   }
 
-  private cast() {
+  private closest(point: Point, range: number) {
+    let result: Raptor | undefined
+    for (const r of this.raptors) {
+      const d = distance(point, r.sprite)
+      if (d <= range) {
+        result = r
+        range = d
+      }
+    }
+    return result
+  }
+
+  private cast(hit = this.closest(this.gigi, reach)) {
     if (this.cooldown || this.menu) return
     this.cooldown = .52
     audio.bolt()
-    const hit = this.stats.raptor > 0 && distance(this.gigi, this.raptor) <= reach
-    const dir = hit ? direction(this.gigi, this.raptor) : this.facing
+    const dir = hit ? direction(this.gigi, hit.sprite) : this.facing
     const origin = { x: this.gigi.x + dir.x * 32, y: this.gigi.y - 43 + dir.y * 17 }
     this.face(dir, 0)
     this.lightning(origin, hit
-      ? { x: this.raptor.x, y: this.raptor.y - 58 }
+      ? { x: hit.sprite.x, y: hit.sprite.y - 58 }
       : { x: this.gigi.x + dir.x * reach, y: this.gigi.y - 43 + dir.y * reach })
     if (!hit) {
-      if (this.stats.raptor && !this.toastTime) this.note('Move closer to the raptor', 1)
+      if (this.raptors.length && !this.toastTime) this.note('Move closer to the raptor', 1)
       return
     }
-    this.stats.raptor--
-    this.stun = .14
-    this.push = dir
-    this.chasing = true
-    this.raptor.setTintFill(0xe6a6ff)
-    this.burst(this.raptor, 0xae54ff)
-    if (!this.stats.raptor) {
-      this.chasing = false
-      this.cancelTarget()
+    this.stats[hit.id]--
+    hit.stun = .14
+    hit.push = dir
+    hit.chasing = true
+    hit.sprite.setTintFill(0xe6a6ff)
+    this.burst(hit.sprite, 0xae54ff)
+    if (!this.stats[hit.id]) {
+      if (this.target?.enemy === hit) this.cancelTarget()
       this.stats.gold += 10
       audio.chime()
       this.note('Raptor defeated!  +10 gold', 3.2)
-      this.burst(this.raptor, 0xffc646)
+      this.burst(hit.sprite, 0xffc646)
+      hit.sprite.destroy()
+      hit.shade.destroy()
+      this.raptors = this.raptors.filter(r => r !== hit)
     }
     this.refresh()
   }
 
-  private enemy(dt: number) {
-    if (!this.stats.raptor) return
-    const foe = this.raptor
+  private enemy(r: Raptor, dt: number) {
+    r.stun = Math.max(0, r.stun - dt)
+    r.bite = Math.max(0, r.bite - dt)
+    const foe = r.sprite
     const d = distance(foe, this.gigi)
-    if (d < 312) this.chasing = true
-    if (d > 480 || this.nearShop) this.chasing = false
-    const home = { x: 1170 + 52 * Math.sin(this.clock * .76), y: 549 + 17 * Math.sin(this.clock * 1.52) }
-    const dest = this.chasing ? this.gigi : home
+    if (d < 312) r.chasing = true
+    if (d > 480 || this.nearShop) r.chasing = false
+    const phase = this.clock * .76 + (r.id === 'east' ? Math.PI : 0)
+    const home = { x: r.home.x + 52 * Math.sin(phase), y: r.home.y + 17 * Math.sin(phase * 2) }
+    const dest = r.chasing ? this.gigi : home
     const dir = direction(foe, dest)
     const gap = distance(foe, dest)
-    const moving = this.chasing ? gap > 107 : gap > 4
+    const moving = r.chasing ? gap > 107 : gap > 4
     // Make room for the bolt even when Gigi runs directly into the raptor.
-    if (gap < 106 && this.chasing) {
-      const back = step(this.gigi, dir, -106)
+    if (gap < 106 && r.chasing) {
+      const back = step(this.stats.area, this.gigi, dir, -106)
       foe.setPosition(back.x, back.y)
       if (distance(foe, this.gigi) < 96) {
-        const free = step(foe, dir, 100)
+        const free = step(this.stats.area, foe, dir, 100)
         this.gigi.setPosition(free.x, free.y)
       }
     }
-    if (this.stun) {
-      const back = step(foe, this.push, 550 * dt * this.stun / .14)
+    if (r.stun) {
+      const back = step(this.stats.area, foe, r.push, 550 * dt * r.stun / .14)
       foe.setPosition(back.x, back.y)
     }
-    if (!this.stun) {
+    if (!r.stun) {
       foe.clearTint()
-      if (this.chasing || gap > 80) foe.setFlipX(dir.x > 0)
-      else foe.setFlipX(false)
-      if (moving && !this.bite) {
-        const next = step(foe, dir, Math.min(gap, dt * (this.chasing ? 164 : 103)))
+      if (r.chasing || gap > 80) foe.setFlipX(dir.x > 0)
+      else foe.setFlipX(r.id === 'west')
+      if (moving && !r.bite) {
+        const next = step(this.stats.area, foe, dir, Math.min(gap, dt * (r.chasing ? 164 : 103)))
         foe.setPosition(next.x, next.y)
       }
-      if (this.chasing && d < 121 && !this.invulnerable && !this.bite) {
-        this.bite = .38
-      } else if (this.bite > 0 && this.bite <= .14 && !this.invulnerable && d < 138 && this.chasing) {
+      if (r.chasing && d < 121 && !this.invulnerable && !r.bite) {
+        r.bite = .38
+      } else if (r.bite > 0 && r.bite <= .14 && !this.invulnerable && d < 138 && r.chasing) {
         this.stats.hearts--
         this.invulnerable = 1.13
         this.cameras.main.shake(115, .003)
@@ -373,23 +448,24 @@ class Clearing extends Phaser.Scene {
         this.refresh()
         if (!this.stats.hearts) this.show('defeat')
       }
-      const pose = this.bite ? 3 : moving ? 1 + Math.floor(this.clock * 7) % 2 : 0
+      const pose = r.bite ? 3 : moving ? 1 + Math.floor(this.clock * 7) % 2 : 0
       foe.setFrame(String(12 + pose))
     }
-    this.raptorShade.setPosition(foe.x, foe.y - 6)
+    r.shade.setPosition(foe.x, foe.y - 6)
     foe.setDepth(foe.y)
     const x = Math.round(foe.x) - 50
     const y = Math.round(foe.y) - 149
-    this.bar.clear().fillStyle(0x120e23).fillRect(x - 4, y - 4, 108, 18)
+    this.bar.fillStyle(0x120e23).fillRect(x - 4, y - 4, 108, 18)
       .fillStyle(0x451831).fillRect(x, y, 100, 10)
-      .fillStyle(0xf34355).fillRect(x, y, this.stats.raptor * 25, 10)
-      .fillStyle(0xff9686).fillRect(x, y, this.stats.raptor * 25, 3)
+      .fillStyle(0xf34355).fillRect(x, y, this.stats[r.id] * 25, 10)
+      .fillStyle(0xff9686).fillRect(x, y, this.stats[r.id] * 25, 3)
   }
 
   private sparkle(t: number) {
     const g = this.ambient.clear()
     this.motes.forEach(({ x, y, phase }, i) => {
       const rift = i < 20
+      if (rift && this.stats.area !== 'glade') return
       const a = .5 + .5 * Math.sin(phase + t * (rift ? 3 : 1.6))
       const px = Math.round(x + Math.sin(phase + t) * 14)
       const py = Math.round(rift ? 346 - ((t * 56 + phase * 50) % 245) : y + Math.cos(phase + t) * 13)
@@ -406,14 +482,13 @@ class Clearing extends Phaser.Scene {
     const dt = Math.min(delta / 1000, .05)
     this.clock += dt
     this.invulnerable = Math.max(0, this.invulnerable - dt)
-    this.stun = Math.max(0, this.stun - dt)
-    this.bite = Math.max(0, this.bite - dt)
     this.cooldown = Math.max(0, this.cooldown - dt)
     this.toastTime = Math.max(0, this.toastTime - dt)
     if (!this.toastTime) ui('note').hidden = true
     this.move(dt)
     if (this.menu) return
-    this.enemy(dt)
+    this.bar.clear()
+    for (const r of this.raptors) this.enemy(r, dt)
     this.gigi.setDepth(this.gigi.y)
     this.shade.setPosition(this.gigi.x, this.gigi.y - 6)
     if (this.invulnerable && Math.floor(this.invulnerable * 9) % 2) this.gigi.setTint(0xff718f)
