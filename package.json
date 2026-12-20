@@ -1,0 +1,22 @@
+{
+  "name": "gigi-riftwood",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "playwright test",
+    "pretest": "npm run build"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^5.2.5",
+    "@fontsource/silkscreen": "^5.2.5",
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "typescript": "^5.9.2",
+    "vite": "^6.4.1"
+  }
+}

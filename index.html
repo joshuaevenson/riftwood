@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gigi • Riftwood Glade</title>
+  <link rel="icon" href="./bolt.svg">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="heart" viewBox="0 0 15 14">
+        <path fill="#150e21" d="M2 0h4v1h1v1h1V1h1V0h4v1h1v1h1v5h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v-1H6v-1H5v-1H4v-1H3V9H2V8H1V7H0V2h1V1h1z"/>
+        <path fill="#a21848" d="M2 1h4v1h1v1h1V2h1V1h4v1h1v5h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v-1H6v-1H5v-1H4V9H3V8H2V7H1V2h1z"/>
+        <path fill="#ff415c" d="M2 1h4v1h1v1h1V2h1V1h3v1h1v4h-1v1h-1v1h-1v1H9v1H8v1H6v-1H5V9H4V8H3V7H2V6H1V2h1z"/>
+        <path fill="#ff9492" d="M2 1h4v1H3v2H1V2h1zM9 1h3v1H9z"/><path fill="white" d="M3 2h2v1H4v1H3z"/>
+      </symbol>
+      <symbol id="coin" viewBox="0 0 16 16">
+        <path fill="#a84d20" d="M5 0h6v1h2v2h2v2h1v6h-1v2h-2v2h-2v1H5v-1H3v-2H1v-2H0V5h1V3h2V1h2z"/>
+        <path fill="#ffbf24" d="M5 0h6v1h2v2h2v7h-1v2h-2v2H4v-1H2v-2H1V4h1V3h1V1h2z"/>
+        <path fill="#fff38a" d="M5 0h6v1H6v1H4v2H2v4H0V5h1V3h2V1h2zM13 9h2v2h-2v2h-2v1H9v-1h2v-2h2z"/>
+        <path fill="#da7918" d="M5 3h6v1h1v1h1v5h-2v2H5v-1H4v-1H3V5h1V4h1z"/>
+        <path fill="#ffb51c" d="M6 5h5v1h1v4h-2v1H5V6h1z"/><path fill="#fff696" d="M7 4h2v6H7z"/>
+      </symbol>
+      <symbol id="potion" viewBox="0 0 20 22">
+        <path stroke="#150e25" stroke-width="2" fill="#afb6f3" d="M7 2h6v3h1v2h-1v2h2v1h2v2h1v6h-2v2H4v-2H2v-6h1v-2h2V9h2V7H6V5h1z"/>
+        <path fill="#e18944" d="M7 1h6v4H7z"/><path fill="#ffe597" d="M7 1h5v1H9v2H7z"/>
+        <path fill="#e6f6ff" d="M6 5h8v2H6zM7 8h2v2H7v1H5v2H3v-2h2V9h2z"/>
+        <path fill="#a61752" d="M4 12h12v1h1v5h-2v1H5v-1H3v-5h1z"/>
+        <path fill="#ff3357" d="M4 12h5v1h3v-1h3v5H5v-1H4z"/><path fill="#ffe5df" d="M5 12h3v2H7v2H5z"/>
+      </symbol>
+      <symbol id="volume" viewBox="0 0 18 16">
+        <path fill="currentColor" d="M0 5h4V4h1V3h1V2h1V1h2v14H7v-1H6v-1H5v-1H4v-1H0z"/>
+        <path class="waves" fill="currentColor" d="M11 5h2v1h1v4h-1v1h-2zM13 2h2v1h1v1h1v2h1v4h-1v2h-1v1h-1v1h-2v-2h1v-1h1V5h-1V4h-1z"/>
+        <path class="mute" stroke="currentColor" stroke-width="2" d="m11 5 6 6m0-6-6 6"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main id="screen" aria-label="Gigi in Riftwood Glade">
+    <div id="world"></div>
+    <header>
+      <div id="player" class="frame">
+        <div class="portrait"></div>
+        <div class="status"><strong>Gigi</strong><div id="hearts" role="img"></div></div>
+      </div>
+      <h1><i></i>Riftwood Glade<i></i></h1>
+      <div class="tools">
+        <div id="purse" class="frame"><svg><use href="#coin"/></svg><span class="gold"></span></div>
+        <button id="sound" class="frame" aria-label="Mute sound"><svg><use href="#volume"/></svg></button>
+        <button id="pause" class="frame" aria-label="Pause game" title="Pause (Esc)">
+          <svg viewBox="0 0 16 16"><path fill="currentColor" d="M3 2h4v12H3zM10 2h4v12h-4z"/></svg>
+        </button>
+      </div>
+    </header>
+    <div id="hint" hidden><button class="frame" id="visit"><kbd>E</kbd> Potion shop</button></div>
+    <p id="note" class="frame" role="status" hidden></p>
+    <footer class="frame">
+      <div id="move"><kbd>WASD</kbd> Move</div>
+      <button id="cast"><kbd>Space</kbd><img src="./bolt.svg" alt=""> Dark Bolt</button>
+      <button id="drink"><kbd>Q</kbd><svg><use href="#potion"/></svg> Potion <small id="count"></small></button>
+      <button id="interact"><kbd>E</kbd> Interact</button>
+    </footer>
+    <div id="overlay" hidden>
+      <section role="dialog" aria-modal="true" aria-labelledby="title" class="frame">
+        <h2 id="title"></h2>
+        <div id="shop" hidden>
+          <div class="item">
+            <svg><use href="#potion"/></svg>
+            <div><strong>Healing potion</strong><p>Restores 3 hearts</p></div>
+          </div>
+          <button class="frame primary" id="buy">Buy for 5 <svg><use href="#coin"/></svg></button>
+          <p id="stock" role="status"></p>
+        </div>
+        <div id="help" hidden>
+          <p>Move with WASD, arrow keys, or tap the ground.</p>
+          <p>Hold Space or tap the raptor to cast Dark Bolt up close. Press Q to heal.</p>
+          <p>Tap the shop or press E at the door.</p>
+        </div>
+        <p id="message" hidden></p>
+        <button id="resume" class="frame">Resume</button>
+        <button id="restart" class="frame">Start over</button>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

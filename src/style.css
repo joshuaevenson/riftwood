@@ -1,0 +1,126 @@
+@import '@fontsource/pixelify-sans/latin-500.css';
+@import '@fontsource/pixelify-sans/latin-700.css';
+@import '@fontsource/silkscreen/latin-400.css';
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0; display: grid; place-items: center; height: 100dvh; overflow: hidden;
+  background: #060915; color: #fff0cb; user-select: none;
+  font: 500 16px 'Pixelify Sans', monospace;
+}
+#screen {
+  width: min(100vw, 188dvh); aspect-ratio: 16 / 9;
+  max-height: 100dvh; position: relative; container-type: inline-size;
+  touch-action: none; isolation: isolate; -webkit-tap-highlight-color: transparent;
+}
+#world, canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0 }
+#world { cursor: crosshair }
+#world::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(#05071a80, transparent 14%, transparent 83%, #050818a1), radial-gradient(ellipse, transparent 61%, #05051a55);
+}
+svg, img { width: 1.5em; height: 1.5em; flex-shrink: 0; shape-rendering: crispEdges; filter: drop-shadow(0 2px #100c20) }
+button, kbd { font: inherit; color: inherit }
+button {
+  cursor: pointer; display: flex; justify-content: center; align-items: center;
+  padding: 0; border: none; background: none; text-shadow: inherit;
+}
+button:hover, button:focus-visible { color: #ffda82; filter: brightness(1.18) }
+button:active { transform: translateY(2px) }
+button:disabled { opacity: .57; cursor: default }
+.frame {
+  --edge: #e2af62;
+  border: .15cqw solid var(--edge); border-radius: .43cqw;
+  background: linear-gradient(#242239f7, #100e23fa);
+  box-shadow: 0 0 0 .19cqw #110d20, 0 .26cqw 0 .14cqw #070516bb, inset 0 .15cqw #ffffff21, inset 0 -.19cqw #10081d;
+  text-shadow: 0 .15cqw #0c081a;
+}
+header { position: absolute; inset: 1.7cqw 1.9cqw auto; display: flex; align-items: start; justify-content: space-between; pointer-events: none }
+.tools, #player, #purse, #hearts, footer, #move, h1 { display: flex; align-items: center }
+#player { gap: .9cqw; padding: .48cqw 1cqw .48cqw .48cqw }
+.portrait {
+  width: 4.75cqw; height: 4.75cqw;
+  background: url('/actors.png') 6.15% 1% / 626% no-repeat, radial-gradient(#b671dd, #482665);
+  border: .13cqw solid #986794; outline: .14cqw solid #120c23; border-radius: .16cqw;
+}
+.status { font-size: 2cqw; line-height: 1; display: grid; gap: .44cqw }
+#hearts { gap: .16cqw }
+#hearts svg { width: 2.05cqw; height: 2cqw }
+.empty { filter: grayscale(1) brightness(.4) }
+h1 {
+  font-size: 2.3cqw; line-height: 1.25; white-space: nowrap;
+  position: absolute; left: 50%; transform: translateX(-50%); margin: .18cqw 0;
+  color: #ffe3a5; gap: 1.15cqw; text-shadow: 0 .17cqw #1f1020, 0 .1cqw .6cqw #070610, 0 0 1cqw #080617;
+  -webkit-text-stroke: .19cqw #140d20; paint-order: stroke fill;
+}
+h1 i { width: 4.9cqw; height: .16cqw; background: linear-gradient(90deg, transparent, #f6bf66); position: relative; filter: drop-shadow(0 2px #130819) }
+h1 i::after, h1 i::before { position: absolute; content: ''; width: .64cqw; height: .64cqw; right: 0; top: 50%; transform: translateY(-50%) rotate(45deg); background: #ffdc89; box-shadow: 0 0 0 .16cqw #432342 }
+h1 i::before { right: 1.26cqw; width: .32cqw; height: .32cqw }
+h1 i:last-child { transform: scaleX(-1) }
+.tools { gap: .83cqw; font-size: 1.75cqw; pointer-events: auto }
+.tools .frame { height: 3.65cqw }
+.tools button { width: 3.65cqw }
+.tools svg { width: 1.85cqw; height: 1.85cqw }
+#purse { padding: 0 1cqw; gap: .7cqw; color: #ffdb78; font-weight: 700 }
+#sound { --off: none; --on: block }
+#sound.silent { --off: block; --on: none }
+.waves { display: var(--on) }
+.mute { display: var(--off) }
+footer {
+  position: absolute; bottom: 1.5cqw; left: 50%; transform: translateX(-50%);
+  font-size: 1.53cqw; white-space: nowrap; padding: .62cqw .2cqw; --edge: #b48d63;
+}
+footer > * { gap: .55cqw; padding: 0 1.26cqw; height: 2.56cqw }
+footer > * + * { border-left: .14cqw solid #544058 }
+kbd {
+  font: 400 1.1cqw 'Silkscreen', monospace; padding: .29cqw .45cqw .36cqw;
+  background: #37324c; color: #fff5db; border: .12cqw solid #9a8593; border-radius: .27cqw;
+  box-shadow: 0 .14cqw #0c081a, inset 0 -.19cqw #1e172c;
+}
+#count { color: #ffd58e; font-weight: 700 }
+#cast.cooling img { filter: grayscale(1); opacity: .6 }
+#hint, #note { position: absolute; transform: translateX(-50%); font-size: 1.55cqw }
+#hint { left: 28%; bottom: 69% }
+#hint button, #note { padding: .55cqw 1cqw; gap: .7cqw }
+#note { margin: 0; bottom: 7.2cqw; left: 50%; pointer-events: none; text-align: center }
+#overlay { position: absolute; inset: 0; background: #08051db3; display: grid; place-items: center }
+section.frame { padding: 2cqw; font-size: 1.65cqw; width: 34cqw; text-align: center; line-height: 1.3; background: linear-gradient(#2b2341,#161329) }
+h2 { color: #ffda8c; font-size: 2.55cqw; margin: 0 0 1.4cqw }
+section button { width: 100%; padding: .66cqw; margin-top: 1cqw; gap: .6cqw }
+section p { margin: .8cqw 0; color: #e0d4e2 }
+section button.primary { background: #644496 }
+.item { display: flex; align-items: center; justify-content: center; gap: 1.5cqw; text-align: left; padding: 1cqw; background: #120e25 }
+.item svg { width: 3em; height: 3em }
+.item p { margin: 0 }
+#stock { color: #ffda8c }
+@media (pointer: coarse), (max-width: 700px) {
+  #move, kbd { display: none }
+  #cast { border: 0 }
+  footer, #hint, #note { font-size: 2.25cqw }
+  footer > * { height: 3.7cqw }
+  .tools button { width: 5cqw }
+  .tools .frame { height: 5cqw }
+  .tools svg { width: 2.6cqw; height: 2.6cqw }
+  section.frame { font-size: 2.25cqw; width: 46cqw }
+  h2 { font-size: 3cqw }
+}
+@media (max-aspect-ratio: 1/1) {
+  #screen { aspect-ratio: 16 / 11 }
+  footer { bottom: -15cqw; font-size: 4cqw; padding: 1.5cqw 0 }
+  footer > * { height: 7cqw; padding: 0 2cqw }
+  header { top: -15cqw }
+  header, .tools { align-items: center }
+  .tools .frame { height: 9cqw; font-size: 4cqw }
+  .tools svg { width: 4cqw; height: 4cqw }
+  .tools button { width: 9cqw }
+  .tools { gap: 2cqw }
+  h1 { font-size: 5cqw; top: -10cqw }
+  .portrait { width: 9cqw; height: 9cqw }
+  #hearts svg { width: 4cqw; height: 4cqw }
+  .status, #hint, #note { font-size: 3.8cqw }
+  section.frame { font-size: 3.65cqw; width: 81cqw; padding: 3cqw }
+  section button { padding: 1.8cqw }
+  h2 { font-size: 4.8cqw }
+  #overlay { inset: -17cqw 0 }
+}
