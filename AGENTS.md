@@ -27,7 +27,8 @@ These are the current tuning choices, open to iteration.
 
 - Gigi starts with 5 hearts, 10 gold and 1 potion. A potion costs 5 gold and restores up to 3 hearts.
 - Dark Bolt auto-targets the nearest raptor within 239 world pixels and has a 0.52-second cooldown. Tapping a raptor targets it directly. Four hits defeat each raptor and award 10 gold.
-- The browser saves the current area, hearts, gold, potions and each raptor's health in localStorage under `gigi.riftwood.v1`. Original saves load in the Glade with both Fork raptors at full health. Reloading resets positions in the saved area. Defeated raptors stay defeated. Use **Pause → Start over** to replay. Losing all hearts clears the save and offers a retry in the Glade.
+- Raptor health lasts for one visit. Leaving and returning to a screen or reloading the game brings back every raptor there at full health. Pausing and shopping keep the current encounter intact.
+- The browser saves only the current area, hearts, gold and potions in localStorage under `gigi.riftwood.v1`. Older saves keep player progress and discard raptor health. Saves without an area open in the Glade. Use **Pause → Start over** to replay. Losing all hearts clears the save and offers a retry in the Glade.
 
 ## Where to work
 
@@ -41,7 +42,7 @@ These are the current tuning choices, open to iteration.
 
 1. On a fresh checkout, run `npm ci`. Start the game with `npm run dev -- --host 127.0.0.1` and open the URL Vite prints, usually `http://127.0.0.1:5173/`.
 2. For browser tests, install Chromium once with `npx playwright install chromium` or set `CHROMIUM_PATH` to an existing executable. Run `npm test`. Its pretest runs `npm run build` for TypeScript checking and the Vite production build.
-3. `tests/game.spec.ts` covers travel, shopping, save compatibility, combat, healing, retry, reset and touch. `tests/hosting.spec.ts` checks a production build under `/gigi/`. Tests use ports 5173 and 4182. For visual changes, inspect the screenshots in `test-results/` and play through the affected interaction.
+3. `tests/game.spec.ts` covers travel, respawning, shopping, save compatibility, combat, healing, retry, reset and touch. `tests/hosting.spec.ts` checks a production build under `/gigi/`. Tests use ports 5173 and 4182. For visual changes, inspect the screenshots in `test-results/` and play through the affected interaction.
 4. Use `npm run preview` after building to check the production version. Keep Vite’s relative base (`./`) so the game works in a subdirectory. Publish the contents of `dist/` to a static host. The initial handoff included a local `riftwood-web.zip` and no public deployment. The ZIP is ignored by Git and must be regenerated separately when packaging a new build.
 
 Update this guide when the user changes direction or the playable baseline changes substantially.

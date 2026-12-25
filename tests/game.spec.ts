@@ -9,6 +9,22 @@ async function tap(page: Page, x: number, y: number) {
   await page.mouse.click(rect.x + x / 1672 * rect.width, rect.y + y / 941 * rect.height)
 }
 
+async function defeatRaptor(page: Page, x: number, y: number, startingGold: number) {
+  // Check every frame so a short cooldown can't fall between assertion retries.
+  const waitForCooldown = (active: boolean) => page.waitForFunction(
+    active => document.getElementById('cast')!.classList.contains('cooling') === active,
+    active, { timeout: 7000 },
+  )
+  await tap(page, x, y)
+  // The tap approaches and lands the first bolt. Three more should finish the fight.
+  for (let hit = 1; hit <= 4; hit++) {
+    if (hit > 1) await page.keyboard.press('Space')
+    await waitForCooldown(true)
+    await expect(page.locator('.gold')).toHaveText(String(hit === 4 ? startingGold + 10 : startingGold))
+    await waitForCooldown(false)
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', error => { throw error })
   await page.goto('/')
@@ -63,45 +79,59 @@ test('the raptor can defeat Gigi and retry restores her health', async ({ page }
   await expect(page.locator('#overlay')).toBeHidden()
 })
 
-test('walk south, fight both raptors independently and return to the Glade', async ({ page }) => {
+test('walk south, defeat both Fork raptors and fight them again on return', async ({ page }) => {
+  test.slow()
   const area = page.locator('#area')
-  await page.keyboard.down('ArrowDown')
-  await expect(area).toHaveText('Riftwood Fork')
-  await page.keyboard.up('ArrowDown')
-  await page.waitForTimeout(400)
-  await page.screenshot({ path: 'test-results/fork.png' })
-  await expect(page.locator('#interact')).toBeHidden()
-  await page.keyboard.press('KeyE')
-  await expect(page.locator('#shop')).toBeHidden()
+  for (const gold of [10, 30]) {
+    await page.keyboard.down('ArrowDown')
+    await expect(area).toHaveText('Riftwood Fork')
+    await page.keyboard.up('ArrowDown')
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: `test-results/fork-${gold}.png` })
+    await expect(page.locator('#interact')).toBeHidden()
+    await page.keyboard.press('KeyE')
+    await expect(page.locator('#shop')).toBeHidden()
 
-  await tap(page, 410, 463)
-  await expect.poll(() => savedGame(page)).toMatchObject({ west: 3, east: 4, raptor: 4 })
-  await page.reload()
-  await expect(area).toHaveText('Riftwood Fork')
-  expect(await savedGame(page)).toMatchObject({ west: 3, east: 4 })
-  await tap(page, 410, 463)
-  await page.keyboard.down('Space')
-  await expect(page.locator('.gold')).toHaveText('20', { timeout: 9000 })
-  await page.keyboard.up('Space')
-  expect(await savedGame(page)).toMatchObject({ west: 0, east: 4 })
-
-  await tap(page, 1262, 508)
-  await page.keyboard.down('Space')
-  await expect(page.locator('.gold')).toHaveText('30', { timeout: 9000 })
-  await page.keyboard.up('Space')
-  await page.locator('#exit').click()
-  await expect(area).toHaveText('Riftwood Glade')
-  expect(await savedGame(page)).toMatchObject({ west: 0, east: 0, raptor: 4, gold: 30 })
+    await defeatRaptor(page, 410, 463, gold)
+    await defeatRaptor(page, 1262, 508, gold + 10)
+    await page.locator('#exit').click()
+    await expect(area).toHaveText('Riftwood Glade')
+    expect(await savedGame(page)).toMatchObject({ area: 'glade', gold: gold + 20 })
+  }
   await tap(page, 470, 335)
   await expect(page.locator('#shop')).toBeVisible()
 })
 
-test('an original save opens the new path and starting over resets both areas', async ({ page }) => {
+test('the Glade raptor returns at full health after travel', async ({ page }) => {
+  await defeatRaptor(page, 1170, 483, 10)
+  await page.locator('#exit').click()
+  await expect(page.locator('#area')).toHaveText('Riftwood Fork')
+  await page.locator('#exit').click()
+  await expect(page.locator('#area')).toHaveText('Riftwood Glade')
+  await defeatRaptor(page, 1170, 483, 20)
+})
+
+test('reloading the Fork keeps player progress and discards old monster health', async ({ page }) => {
+  const player = { area: 'fork', hearts: 4, gold: 25, potions: 2 }
+  await page.evaluate(player => {
+    localStorage['gigi.riftwood.v1'] = JSON.stringify({ ...player, raptor: 0, west: 0, east: 1 })
+  }, player)
+  await page.reload()
+  await expect(page.locator('#area')).toHaveText('Riftwood Fork')
+  expect(await savedGame(page)).toEqual(player)
+  await defeatRaptor(page, 1262, 508, 25)
+  await page.reload()
+  await expect(page.locator('#area')).toHaveText('Riftwood Fork')
+  await defeatRaptor(page, 1262, 508, 35)
+})
+
+test('an original save opens in the Glade and starting over resets player progress', async ({ page }) => {
   await page.evaluate(() => {
     localStorage['gigi.riftwood.v1'] = JSON.stringify({ hearts: 3, potions: 2, gold: 15, raptor: 0 })
   })
   await page.reload()
   await expect(page.locator('.gold')).toHaveText('15')
+  expect(await savedGame(page)).toEqual({ area: 'glade', hearts: 3, gold: 15, potions: 2 })
   await tap(page, 836, 836)
   await expect(page.locator('#area')).toHaveText('Riftwood Fork')
   await expect(page.locator('#hearts .empty')).toHaveCount(2)
@@ -111,13 +141,11 @@ test('an original save opens the new path and starting over resets both areas', 
   await page.keyboard.up('w')
   await page.locator('#exit').click()
   await expect(page.locator('#area')).toHaveText('Riftwood Fork')
-  await tap(page, 1262, 508)
-  await expect.poll(() => savedGame(page)).toMatchObject({ raptor: 0, west: 4, east: 3 })
   await page.keyboard.press('Escape')
   await page.locator('#restart').click()
   await page.locator('#restart').click()
   await expect(page.locator('#area')).toHaveText('Riftwood Glade')
-  expect(await savedGame(page)).toMatchObject({ gold: 10, raptor: 4, west: 4, east: 4 })
+  expect(await savedGame(page)).toEqual({ area: 'glade', hearts: 5, gold: 10, potions: 1 })
 })
 
 test('touch controls in portrait and landscape', async ({ browser }) => {

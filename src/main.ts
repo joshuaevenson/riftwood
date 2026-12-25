@@ -5,19 +5,18 @@ import { atExit, exits, direction, distance, door, height, reach, step, walkable
 const ui = (id: string) => document.getElementById(id)!
 const audio = new AudioFX()
 const saveKey = 'gigi.riftwood.v1'
+const raptorHealth = 4
 const initial = () => ({
-  area: 'glade' as Area, hearts: 5, gold: 10, potions: 1, raptor: 4, west: 4, east: 4,
+  area: 'glade' as Area, hearts: 5, gold: 10, potions: 1,
 })
-function load() {
+function load(): ReturnType<typeof initial> {
   try {
-    const data = JSON.parse(localStorage.getItem(saveKey) ?? 'null')
-    // Original saves contain just the glade raptor and Gigi's inventory.
-    const stats = { area: 'glade', west: 4, east: 4, ...data }
-    if ((stats.area === 'glade' || stats.area === 'fork') &&
-        [stats.hearts, stats.gold, stats.potions, stats.raptor, stats.west, stats.east]
-          .every(n => Number.isInteger(n) && n >= 0) &&
-        stats.hearts > 0 && stats.hearts <= 5 && Math.max(stats.raptor, stats.west, stats.east) <= 4) {
-      return stats as ReturnType<typeof initial>
+    // Older saves may omit the area or include raptor health.
+    const { area = 'glade', hearts, gold, potions } = JSON.parse(localStorage.getItem(saveKey) ?? '{}')
+    if ((area === 'glade' || area === 'fork') &&
+        [hearts, gold, potions].every(n => Number.isInteger(n) && n >= 0) &&
+        hearts > 0 && hearts <= 5) {
+      return { area, hearts, gold, potions }
     }
   } catch { /* Private browsing can disable storage. */ }
   return initial()
@@ -26,6 +25,7 @@ function load() {
 type Menu = 'pause' | 'shop' | 'defeat' | 'restart'
 type Raptor = {
   id: 'raptor' | 'west' | 'east'
+  health: number
   home: Point
   sprite: Sprite
   shade: Phaser.GameObjects.Ellipse
@@ -86,10 +86,9 @@ class Clearing extends Phaser.Scene {
   }
 
   private spawn(id: Raptor['id'], x: number, y: number) {
-    if (!this.stats[id]) return
     const shade = this.add.ellipse(x, y - 6, 134, 30, 0x08061c, .55)
     const sprite = this.add.sprite(x, y, 'actors', '12').setOrigin(.5, 1).setScale(.48)
-    this.raptors.push({ id, home: { x, y }, sprite, shade, chasing: false,
+    this.raptors.push({ id, health: raptorHealth, home: { x, y }, sprite, shade, chasing: false,
       bite: 0, stun: 0, push: { x: 0, y: 0 } })
   }
 
@@ -173,7 +172,7 @@ class Clearing extends Phaser.Scene {
     ui('shop').hidden = menu !== 'shop'
     ui('help').hidden = menu !== 'pause'
     ui('message').hidden = menu === 'shop' || menu === 'pause'
-    ui('message').textContent = menu === 'defeat' ? 'The raptor got you this time.' : 'Reset your potions, gold and all raptors?'
+    ui('message').textContent = menu === 'defeat' ? 'The raptor got you this time.' : 'Return to the Glade and reset your hearts, gold and potions?'
     ui('resume').hidden = menu === 'defeat'
     ui('resume').textContent = menu === 'shop' ? 'Leave shop' : menu === 'restart' ? 'Cancel' : 'Resume'
     ui('restart').hidden = menu === 'shop'
@@ -385,13 +384,13 @@ class Clearing extends Phaser.Scene {
       if (this.raptors.length && !this.toastTime) this.note('Move closer to the raptor', 1)
       return
     }
-    this.stats[hit.id]--
+    hit.health--
     hit.stun = .14
     hit.push = dir
     hit.chasing = true
     hit.sprite.setTintFill(0xe6a6ff)
     this.burst(hit.sprite, 0xae54ff)
-    if (!this.stats[hit.id]) {
+    if (!hit.health) {
       if (this.target?.enemy === hit) this.cancelTarget()
       this.stats.gold += 10
       audio.chime()
@@ -400,8 +399,8 @@ class Clearing extends Phaser.Scene {
       hit.sprite.destroy()
       hit.shade.destroy()
       this.raptors = this.raptors.filter(r => r !== hit)
+      this.refresh()
     }
-    this.refresh()
   }
 
   private enemy(r: Raptor, dt: number) {
@@ -455,10 +454,11 @@ class Clearing extends Phaser.Scene {
     foe.setDepth(foe.y)
     const x = Math.round(foe.x) - 50
     const y = Math.round(foe.y) - 149
+    const remaining = 100 * r.health / raptorHealth
     this.bar.fillStyle(0x120e23).fillRect(x - 4, y - 4, 108, 18)
       .fillStyle(0x451831).fillRect(x, y, 100, 10)
-      .fillStyle(0xf34355).fillRect(x, y, this.stats[r.id] * 25, 10)
-      .fillStyle(0xff9686).fillRect(x, y, this.stats[r.id] * 25, 3)
+      .fillStyle(0xf34355).fillRect(x, y, remaining, 10)
+      .fillStyle(0xff9686).fillRect(x, y, remaining, 3)
   }
 
   private sparkle(t: number) {
