@@ -8,8 +8,17 @@ This guide applies to the whole repository. The two playable screens are **Riftw
 - Keep the game simple and easy to host. The user chose **TypeScript and Phaser** for browser play and static hosting after considering Lua and LÖVE. Keep the lightweight Vite setup and avoid unnecessary infrastructure.
 - Build an original top-down action adventure with discrete, screen-by-screen exploration. The Legend of Zelda inspired the movement and screen structure. Rift inspired the world’s leylines and dimensional tears. Use original characters, art and lore.
 - Gigi is a little girl with dark hair and a sorcerer’s powers. Her magic draws on horror, shadows and summoned creatures. Her first spell is a short-range dark lightning bolt called **Darkning**.
-- The world is partly post-apocalyptic. Nature has reclaimed modern ruins, and creatures such as dinosaurs can emerge through rifts. Preserve the contrast between cozy places of refuge and unsettling magic.
-- Work in small playable increments. The initial request was one screen, one killable monster, a small potion shop and one spell. Additional screens, rift travel, summons and deeper spell systems are possibilities for later discussion.
+- Work in small playable increments. Give each screen a puzzle and reasons to investigate familiar places. Some puzzles can be solved locally, others need clues or help from another screen. Finish the first mystery on the two existing screens before expanding the map.
+
+## Story and planned play
+
+- Nobody knows what happened to the world. Some cities survived intact and most people live there. Elsewhere nature has reclaimed modern ruins. Magic, monsters from rifts and new technology coexist. Uncovering what happened is the larger mystery.
+- Riftwood takes its name from its unusually high concentration of rifts. Few people live here. Gigi lives in the Glade with her mother, the apothecary, who brews potions. Preserve the warmth of home alongside the unsettling things Gigi sees.
+- Casting magic briefly shows Gigi the **True World**. Use sprites that appear and fade to reveal hidden things, the past and glimpses of the future. Let players infer what they saw and cast again to look more closely.
+- Spells are reusable. Potions are consumable and worth saving. Shadows are central to Gigi’s magic.
+- In [The Last Passenger](docs/the-last-passenger.md), Moth can move only through shadow. Show this through his movement. Gigi’s mother brews a potion that extends Gigi’s shadow so he can reach her. Keep the potion useful beyond this rescue.
+- Moth is the ghost of someone who has forgotten who he was. He recognizes Gigi but can’t place her. He’s seen death before, and his matter-of-fact remarks can be funny or unexpectedly sad. Leave his identity open.
+- **Summon** is Gigi’s second spell. At first it calls Moth to scout and share information. Higher levels can call more powerful creatures. The linked mission outline proposes how these ideas could play out.
 
 ## Current playable version
 
