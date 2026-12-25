@@ -47,6 +47,10 @@ The shadow stretches. Moth races down it, disappears under Gigi’s boots, then 
 > **Gigi** — Have we met?
 >
 > **Moth** — You were taller.
+>
+> **Gigi** — Where was this?
+>
+> **Moth** — I was hoping you’d know.
 
 The headlights go out. The shadow shrinks. Moth stays.
 
@@ -61,6 +65,44 @@ Gigi learns **Summon**. Give the player a reason to cast it right there. A folde
 Leave the date on the slip unreadable. Someone might have known what was coming. Gigi might also be seeing the bus on a different day than she thinks.
 
 Moth can reach places Gigi can’t and report what he sees. He can be wrong about what it means. Give him specific observations, like “There’s a light under that door,” and let the player decide what to try. Higher Summon levels can introduce stronger creatures later.
+
+## What Moth remembers
+
+Moth is someone’s ghost. He can’t remember his own name, who he was in life or how he knew Gigi. He knows the sound of her footsteps. Hearing them outside the bus made him so happy he forgot, for a moment, how much he’d forgotten.
+
+He’s seen people die. Sometimes a little of that sadness slips out while he’s trying to be helpful. He takes death for granted and still finds ordinary things about being alive quite wonderful. Play his oddest lines straight. Give Gigi room to be funny, too.
+
+Keep “You were taller” unexplained. Leave open who he was, how he died and whether he ever rode this bus. His memory comes back in scraps. When Gigi sends him to scout, she can count on him to describe what’s in front of him.
+
+### Optional moments after the rescue
+
+**On the walk home**
+
+> **Gigi** — What should I call you?
+>
+> **Moth** — Could you try a few? I’ll see if I turn around.
+>
+> **Gigi** — Moth?
+>
+> *He turns around.*
+
+**At the apothecary window**
+
+> **Moth** — I miss having a lap.
+>
+> **Gigi** — A lap?
+>
+> **Moth** — I think there was a cat.
+
+**When Gigi stops to drink a healing potion**
+
+> **Moth** — Oh, good. Your cheeks are pink again.
+>
+> **Gigi** — Were you worried?
+>
+> **Moth** — Last time I saw somebody go that pale, we all got dressed up.
+
+Use these sparingly. Let most walks be quiet. Save the potion exchange for a safe moment after a close call.
 
 ## Rules to carry forward
 

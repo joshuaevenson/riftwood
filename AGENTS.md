@@ -17,6 +17,7 @@ This guide applies to the whole repository. The two playable screens are **Riftw
 - Casting magic briefly shows Gigi the **True World**. Use sprites that appear and fade to reveal hidden things, the past and glimpses of the future. Let players infer what they saw and cast again to look more closely.
 - Spells are reusable. Potions are consumable and worth saving. Shadows are central to Gigi’s magic.
 - In [The Last Passenger](docs/the-last-passenger.md), Moth can move only through shadow. Show this through his movement. Gigi’s mother brews a potion that extends Gigi’s shadow so he can reach her. Keep the potion useful beyond this rescue.
+- Moth is the ghost of someone who has forgotten who he was. He recognizes Gigi but can’t place her. He’s seen death before, and his matter-of-fact remarks can be funny or unexpectedly sad. Leave his identity open.
 - **Summon** is Gigi’s second spell. At first it calls Moth to scout and share information. Higher levels can call more powerful creatures. The linked mission outline proposes how these ideas could play out.
 
 ## Current playable version
