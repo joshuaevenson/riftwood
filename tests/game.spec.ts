@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
+const freshSkills = { darkning: 0, potions: 0 }
+
 function savedGame(page: Page) {
   return page.evaluate(() => JSON.parse(localStorage['gigi.riftwood.v1']))
 }
@@ -71,6 +73,11 @@ test('walking up to the rift explains Rift Walking and E repeats the message', a
 test('short range, damage, healing, victory and reset', async ({ page }) => {
   await page.keyboard.press('Space')
   await expect(page.locator('#note')).toContainText('closer')
+  await page.keyboard.press('q')
+  await page.keyboard.press('k')
+  await expect(page.locator('#darkning span')).toHaveText('0 / 40 hits')
+  await expect(page.locator('#potions span')).toHaveText('0 / 12 drinks')
+  await page.keyboard.press('k')
   await page.keyboard.down('ArrowRight')
   await expect(page.locator('#hearts .empty')).toHaveCount(1, { timeout: 9000 })
   await page.keyboard.up('ArrowRight')
@@ -82,12 +89,14 @@ test('short range, damage, healing, victory and reset', async ({ page }) => {
   await expect(page.locator('.gold')).toHaveText('20', { timeout: 9500 })
   await page.keyboard.up('Space')
   await expect(page.locator('#note')).toContainText('defeated')
+  expect((await savedGame(page)).skills).toEqual({ darkning: 4, potions: 1 })
   await page.reload()
   await expect(page.locator('.gold')).toHaveText('20')
   await page.keyboard.press('Escape')
   await page.locator('#restart').click()
   await page.locator('#restart').click()
   await expect(page.locator('.gold')).toHaveText('10')
+  expect((await savedGame(page)).skills).toEqual(freshSkills)
 })
 
 test('the raptor can defeat Gigi and retry restores her health', async ({ page }) => {
@@ -137,7 +146,7 @@ test('reloading the Fork keeps player progress and discards old monster health',
   }, player)
   await page.reload()
   await expect(page.locator('#area')).toHaveText('Riftwood Fork')
-  expect(await savedGame(page)).toEqual(player)
+  expect(await savedGame(page)).toEqual({ ...player, skills: freshSkills })
   await defeatRaptor(page, 1262, 508, 25)
   await page.reload()
   await expect(page.locator('#area')).toHaveText('Riftwood Fork')
@@ -150,7 +159,7 @@ test('an original save opens in the Glade and starting over resets player progre
   })
   await page.reload()
   await expect(page.locator('.gold')).toHaveText('15')
-  expect(await savedGame(page)).toEqual({ area: 'glade', hearts: 3, gold: 15, potions: 2 })
+  expect(await savedGame(page)).toEqual({ area: 'glade', hearts: 3, gold: 15, potions: 2, skills: freshSkills })
   await tap(page, 836, 836)
   await expect(page.locator('#area')).toHaveText('Riftwood Fork')
   await expect(page.locator('#hearts .empty')).toHaveCount(2)
@@ -164,14 +173,19 @@ test('an original save opens in the Glade and starting over resets player progre
   await page.locator('#restart').click()
   await page.locator('#restart').click()
   await expect(page.locator('#area')).toHaveText('Riftwood Glade')
-  expect(await savedGame(page)).toEqual({ area: 'glade', hearts: 5, gold: 10, potions: 1 })
+  expect(await savedGame(page)).toEqual({ area: 'glade', hearts: 5, gold: 10, potions: 1, skills: freshSkills })
 })
 
 test('touch controls in portrait and landscape', async ({ browser }) => {
+  test.slow()
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
   await page.goto('/')
   await expect(page.locator('#hearts svg')).toHaveCount(5)
   await page.screenshot({ path: 'test-results/portrait.png' })
+  await page.locator('#open-skills').tap()
+  await expect(page.locator('#skills')).toBeVisible()
+  await page.screenshot({ path: 'test-results/skills-portrait.png' })
+  await page.locator('#resume').tap()
   const rect = (await page.locator('canvas').boundingBox())!
   await page.touchscreen.tap(rect.x + rect.width * .28, rect.y + rect.height * .34)
   await expect(page.locator('#shop')).toBeVisible({ timeout: 9000 })
@@ -183,6 +197,10 @@ test('touch controls in portrait and landscape', async ({ browser }) => {
   await page.screenshot({ path: 'test-results/fork-portrait.png' })
   await page.setViewportSize({ width: 844, height: 390 })
   await page.screenshot({ path: 'test-results/landscape.png' })
+  await page.locator('#open-skills').tap()
+  await expect(page.locator('#skills')).toBeVisible()
+  await page.screenshot({ path: 'test-results/skills-landscape.png' })
+  await page.locator('#resume').tap()
   await page.locator('#exit').tap()
   await expect(page.locator('#area')).toHaveText('Riftwood Glade')
   const glade = (await page.locator('canvas').boundingBox())!
@@ -193,4 +211,64 @@ test('touch controls in portrait and landscape', async ({ browser }) => {
   await page.locator('#pause').tap()
   await expect(page.locator('#help')).toBeVisible()
   await page.close()
+})
+
+test('Darkning levels on a hit, saves mid-fight and defeats the next raptor in three hits', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage['gigi.riftwood.v1'] = JSON.stringify({
+      hearts: 5, potions: 2, gold: 10, skills: { darkning: 39, potions: 7 },
+    })
+  })
+  await page.reload()
+  await expect(page.locator('#hearts svg')).toHaveCount(5)
+  await page.locator('#open-skills').click()
+  await expect(page.locator('#darkning span')).toHaveText('39 / 40 hits')
+  await expect(page.locator('#darkning p')).toHaveText('3 damage per hit')
+  await page.screenshot({ path: 'test-results/skills.png' })
+  await page.keyboard.press('Escape')
+  await tap(page, 1170, 483)
+  await expect(page.locator('#level-up')).toHaveText('Darkning reached level 2!')
+  await page.screenshot({ path: 'test-results/level-up.png' })
+  await page.keyboard.press('k')
+  await expect(page.locator('#darkning b')).toHaveText('Level 2')
+  await expect(page.locator('#darkning span')).toHaveText('0 / 80 hits')
+  await expect(page.locator('#darkning p')).toHaveText('4 damage per hit')
+  await page.keyboard.press('q')
+  expect((await savedGame(page)).skills).toEqual({ darkning: 40, potions: 7 })
+  await page.reload()
+  await expect(page.locator('#hearts svg')).toHaveCount(5)
+  await tap(page, 1170, 483)
+  await expect.poll(async () => (await savedGame(page)).skills.darkning).toBe(41)
+  await page.keyboard.down('Space')
+  await expect(page.locator('.gold')).toHaveText('20')
+  await page.keyboard.up('Space')
+  expect((await savedGame(page)).skills).toEqual({ darkning: 43, potions: 7 })
+})
+
+test('potions grant bonus hearts, persist through travel and update the shop', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage['gigi.riftwood.v1'] = JSON.stringify({
+      hearts: 2, potions: 2, gold: 10, skills: { darkning: -9, potions: 11 },
+    })
+  })
+  await page.reload()
+  await expect(page.locator('#hearts svg')).toHaveCount(5)
+  await page.locator('#drink').click()
+  await expect(page.locator('#level-up')).toHaveText('Potions reached level 2!')
+  await expect(page.locator('#bonus')).toHaveText('+1')
+  await page.keyboard.press('q')
+  expect(await savedGame(page)).toMatchObject({ hearts: 6, potions: 1, skills: { darkning: 0, potions: 12 } })
+  await page.locator('#exit').click()
+  await expect(page.locator('#area')).toHaveText('Riftwood Fork')
+  await page.reload()
+  await expect(page.locator('#bonus')).toBeVisible()
+  await page.keyboard.press('k')
+  await expect(page.locator('#potions span')).toHaveText('0 / 24 drinks')
+  await expect(page.locator('#potions p')).toHaveText('4 hearts per potion')
+  await page.locator('#resume').click()
+  await page.locator('#exit').click()
+  await expect(page.locator('#area')).toHaveText('Riftwood Glade')
+  await tap(page, 470, 335)
+  await expect(page.locator('#shop')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('#healing')).toHaveText('Restores 4 hearts')
 })

@@ -1,28 +1,31 @@
 import Phaser from 'phaser'
+import { loadPractice, progress, skills, type Skill } from './skills'
 import { AudioFX } from './audio'
 import { atExit, exits, direction, distance, door, height, reach, rift, step, walkable, width, type Area, type Point } from './field'
 
 const ui = (id: string) => document.getElementById(id)!
 const audio = new AudioFX()
 const saveKey = 'gigi.riftwood.v1'
-const raptorHealth = 4
+const raptorHealth = 12
 const initial = () => ({
-  area: 'glade' as Area, hearts: 5, gold: 10, potions: 1,
+  area: 'glade' as Area, hearts: 5, gold: 10, potions: 1, skills: loadPractice(),
 })
 function load(): ReturnType<typeof initial> {
   try {
     // Older saves may omit the area or include raptor health.
-    const { area = 'glade', hearts, gold, potions } = JSON.parse(localStorage.getItem(saveKey) ?? '{}')
+    const { area = 'glade', hearts, gold, potions, skills: savedSkills } = JSON.parse(localStorage.getItem(saveKey) ?? '{}')
+    const practice = loadPractice(savedSkills)
+    const bonus = progress(practice, 'potions').power - skills.potions.base
     if ((area === 'glade' || area === 'fork') &&
         [hearts, gold, potions].every(n => Number.isInteger(n) && n >= 0) &&
-        hearts > 0 && hearts <= 5) {
-      return { area, hearts, gold, potions }
+        hearts > 0 && hearts <= 5 + bonus) {
+      return { area, hearts, gold, potions, skills: practice }
     }
   } catch { /* Private browsing can disable storage. */ }
   return initial()
 }
 
-type Menu = 'pause' | 'shop' | 'defeat' | 'restart'
+type Menu = 'skills' | 'pause' | 'shop' | 'defeat' | 'restart'
 type Raptor = {
   id: 'raptor' | 'west' | 'east'
   health: number
@@ -59,6 +62,7 @@ class Clearing extends Phaser.Scene {
   private cooldown = 0
   private invulnerable = 0
   private toastTime = 0
+  private levelTime = 0
 
   preload() {
     this.load.image('glade', './riftwood.png')
@@ -132,7 +136,11 @@ class Clearing extends Phaser.Scene {
     const { hearts, gold, potions } = this.stats
     ui('hearts').innerHTML = Array.from({ length: 5 }, (_, i) =>
       '<svg class="' + (i < hearts ? '' : 'empty') + '"><use href="#heart"/></svg>').join('')
-    ui('hearts').setAttribute('aria-label', hearts + ' of 5 hearts')
+    ui('hearts').setAttribute('aria-label', Math.min(hearts, 5) + ' of 5 hearts')
+    const bonus = Math.max(0, hearts - 5)
+    ui('bonus').hidden = !bonus
+    ui('bonus').textContent = '+' + bonus
+    ui('bonus').setAttribute('aria-label', bonus + (bonus === 1 ? ' bonus heart' : ' bonus hearts'))
     ui('purse').setAttribute('aria-label', gold + ' gold')
     document.querySelector('.gold')!.textContent = String(gold)
     ui('count').textContent = '×' + potions
@@ -140,10 +148,40 @@ class Clearing extends Phaser.Scene {
     const buy = ui('buy') as HTMLButtonElement
     buy.disabled = gold < 5
     if (buy.disabled) ui('stock').textContent += ' • Need 5 gold'
+    this.save()
+  }
+
+  private save() {
     try {
-      if (hearts) localStorage.setItem(saveKey, JSON.stringify(this.stats))
+      if (this.stats.hearts) localStorage.setItem(saveKey, JSON.stringify(this.stats))
       else localStorage.removeItem(saveKey)
     } catch { /* The game remains playable without persistence. */ }
+  }
+
+  private practice(skill: Skill) {
+    this.stats.skills[skill]++
+    const { level, current, power } = progress(this.stats.skills, skill)
+    if (current === 0) {
+      ui('level-up').textContent = skills[skill].name + ' reached level ' + level + '!'
+      ui('level-up').hidden = false
+      this.levelTime = 3
+    }
+    return power
+  }
+
+  private showSkills() {
+    for (const id of Object.keys(skills) as Skill[]) {
+      const { level, current, needed, power, nextPower } = progress(this.stats.skills, id)
+      const row = ui(id)
+      row.querySelector('strong')!.textContent = skills[id].name
+      row.querySelector('b')!.textContent = 'Level ' + level
+      row.querySelector('p')!.textContent = power + ' ' + skills[id].effect
+      row.querySelector('small')!.textContent = 'Next: ' + nextPower
+      row.querySelector('span')!.textContent = current + ' / ' + needed + ' ' + skills[id].unit
+      const bar = row.querySelector('progress')!
+      bar.max = needed
+      bar.value = current
+    }
   }
 
   private note(text: string, seconds = 1.7) {
@@ -162,21 +200,26 @@ class Clearing extends Phaser.Scene {
     ui('hint').hidden = true
     ui('note').hidden = true
     ui('overlay').hidden = !menu
-    for (const id of ['world', 'exit', 'pause', 'sound', 'cast', 'drink', 'interact']) ui(id).inert = !!menu
+    for (const id of ['world', 'exit', 'pause', 'sound', 'open-skills', 'cast', 'drink', 'interact']) ui(id).inert = !!menu
     if (!menu) {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       return
     }
     ui('title').textContent = {
-      shop: 'Potion Shop', pause: 'Paused', defeat: 'Gigi fell', restart: 'Start over?',
+      skills: 'Skills', shop: 'Potion Shop', pause: 'Paused', defeat: 'Gigi fell', restart: 'Start over?',
     }[menu]
+    ui('skills').hidden = menu !== 'skills'
+    if (menu === 'skills') this.showSkills()
+    if (menu === 'shop') {
+      ui('healing').textContent = 'Restores ' + progress(this.stats.skills, 'potions').power + ' hearts'
+    }
     ui('shop').hidden = menu !== 'shop'
     ui('help').hidden = menu !== 'pause'
-    ui('message').hidden = menu === 'shop' || menu === 'pause'
-    ui('message').textContent = menu === 'defeat' ? 'The raptor got you this time.' : 'Return to the Glade and reset your hearts, gold and potions?'
+    ui('message').hidden = menu !== 'defeat' && menu !== 'restart'
+    ui('message').textContent = menu === 'defeat' ? 'The raptor got you this time.' : 'Return to the Glade and reset your skills, hearts, gold and potions?'
     ui('resume').hidden = menu === 'defeat'
     ui('resume').textContent = menu === 'shop' ? 'Leave shop' : menu === 'restart' ? 'Cancel' : 'Resume'
-    ui('restart').hidden = menu === 'shop'
+    ui('restart').hidden = menu === 'shop' || menu === 'skills'
     ui('restart').textContent = menu === 'defeat' ? 'Try again' : 'Start over'
     const focus = menu === 'shop' && this.stats.gold >= 5 ? 'buy' : menu === 'defeat' ? 'restart' : 'resume'
     ui(focus).focus({ preventScroll: true })
@@ -193,9 +236,12 @@ class Clearing extends Phaser.Scene {
 
   private drink() {
     if (!this.stats.potions) return this.note('Out of potions • Visit the shop')
-    if (this.stats.hearts === 5) return this.note('Hearts already full')
+    if (this.stats.hearts >= 5) return this.note('Hearts already full')
     this.stats.potions--
-    this.stats.hearts = Math.min(5, this.stats.hearts + 3)
+    // Only the skill bonus can overflow the five normal hearts.
+    const healing = this.practice('potions')
+    const bonus = healing - skills.potions.base
+    this.stats.hearts = Math.min(5 + bonus, this.stats.hearts + healing)
     audio.heal()
     this.burst(this.gigi, 0xff6681)
     this.refresh()
@@ -210,6 +256,10 @@ class Clearing extends Phaser.Scene {
       audio.unlock()
       if (key === 'Escape' || key === 'KeyP') {
         if (this.menu !== 'defeat') this.show(this.menu === 'restart' ? 'pause' : this.menu ? undefined : 'pause')
+        return
+      }
+      if (key === 'KeyK' && (!this.menu || this.menu === 'skills')) {
+        this.show(this.menu ? undefined : 'skills')
         return
       }
       if (this.menu) {
@@ -227,6 +277,7 @@ class Clearing extends Phaser.Scene {
       if (!this.menu && this.raptors.some(r => r.chasing)) this.show('pause')
     })
     window.addEventListener('pointerdown', () => audio.unlock())
+    ui('open-skills').onclick = () => this.show('skills')
     ui('pause').onclick = () => this.show('pause')
     ui('sound').onclick = () => {
       audio.muted = !audio.muted
@@ -238,6 +289,8 @@ class Clearing extends Phaser.Scene {
     ui('restart').onclick = () => {
       if (this.menu === 'pause') return this.show('restart')
       this.stats = initial()
+      this.levelTime = 0
+      ui('level-up').hidden = true
       this.enter('glade')
       this.show()
     }
@@ -391,13 +444,13 @@ class Clearing extends Phaser.Scene {
       if (this.raptors.length && !this.toastTime) this.note('Move closer to the raptor', 1)
       return
     }
-    hit.health--
+    hit.health -= this.practice('darkning')
     hit.stun = .14
     hit.push = dir
     hit.chasing = true
     hit.sprite.setTintFill(0xe6a6ff)
     this.burst(hit.sprite, 0xae54ff)
-    if (!hit.health) {
+    if (hit.health <= 0) {
       if (this.target?.enemy === hit) this.cancelTarget()
       this.stats.gold += 10
       audio.chime()
@@ -407,7 +460,7 @@ class Clearing extends Phaser.Scene {
       hit.shade.destroy()
       this.raptors = this.raptors.filter(r => r !== hit)
       this.refresh()
-    }
+    } else this.save()
   }
 
   private enemy(r: Raptor, dt: number) {
@@ -492,6 +545,8 @@ class Clearing extends Phaser.Scene {
     this.cooldown = Math.max(0, this.cooldown - dt)
     this.toastTime = Math.max(0, this.toastTime - dt)
     if (!this.toastTime) ui('note').hidden = true
+    this.levelTime = Math.max(0, this.levelTime - dt)
+    if (!this.levelTime) ui('level-up').hidden = true
     this.move(dt)
     if (this.menu) return
     this.bar.clear()
