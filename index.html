@@ -42,7 +42,7 @@
     <header>
       <div id="player" class="frame">
         <div class="portrait"></div>
-        <div class="status"><strong>Gigi</strong><div id="hearts" role="img"></div></div>
+        <div class="status"><strong>Gigi</strong><div class="health"><div id="hearts" role="img"></div><span id="bonus" hidden></span></div></div>
       </div>
       <h1><i></i><span id="area">Riftwood Glade</span><i></i></h1>
       <div class="tools">
@@ -61,19 +61,49 @@
     </button>
     <div id="hint" hidden><button class="frame" id="visit"><kbd>E</kbd> Potion shop</button></div>
     <p id="note" class="frame" role="status" hidden></p>
+    <p id="level-up" class="frame" role="status" hidden></p>
     <footer class="frame">
       <div id="move"><kbd>WASD</kbd> Move</div>
-      <button id="cast"><kbd>Space</kbd><img src="./bolt.svg" alt=""> Dark Bolt</button>
+      <button id="cast"><kbd>Space</kbd><img src="./bolt.svg" alt=""> Darkning</button>
       <button id="drink"><kbd>Q</kbd><svg><use href="#potion"/></svg> Potion <small id="count"></small></button>
       <button id="interact"><kbd>E</kbd> Interact</button>
+      <button id="open-skills" aria-haspopup="dialog"><kbd>K</kbd>
+        <svg viewBox="0 0 22 18" aria-hidden="true">
+          <path fill="#9c5735" d="M0 2h22v14h-9v2H9v-2H0z"/>
+          <path fill="#d89d5a" d="M0 2h22v12H12v2h-2v-2H0z"/>
+          <path fill="#ffdf91" d="M2 0h6v1h2v12H8v-1H2zM12 1h2V0h6v12h-6v1h-2z"/>
+          <path fill="#fff4ce" d="M2 0h6v1h2v2H8V2H2zM12 1h2V0h6v2h-6v1h-2z"/>
+          <path fill="#ae6747" d="M3 4h5v1H3zM3 7h5v1H3zM14 4h5v1h-5zM14 7h5v1h-5z"/>
+          <path fill="#eb5069" d="M15 9h3v8h-1v-1h-1v1h-1z"/>
+        </svg> Skills
+      </button>
     </footer>
     <div id="overlay" hidden>
       <section role="dialog" aria-modal="true" aria-labelledby="title" class="frame">
         <h2 id="title"></h2>
+        <div id="skills" hidden>
+          <div class="skill" id="darkning">
+            <div class="icon"><img src="./bolt.svg" alt=""></div>
+            <div>
+              <div class="skill-line"><strong></strong><b></b></div>
+              <div class="skill-line"><p></p><small></small></div>
+              <div class="skill-line"><progress aria-label="Darkning hits"></progress><span></span></div>
+            </div>
+          </div>
+          <div class="skill" id="potions">
+            <div class="icon"><svg><use href="#potion"/></svg></div>
+            <div>
+              <div class="skill-line"><strong></strong><b></b></div>
+              <div class="skill-line"><p></p><small></small></div>
+              <div class="skill-line"><progress aria-label="Potions consumed"></progress><span></span></div>
+            </div>
+          </div>
+          <p>Bonus healing can take you past 5 hearts.</p>
+        </div>
         <div id="shop" hidden>
           <div class="item">
             <svg><use href="#potion"/></svg>
-            <div><strong>Healing potion</strong><p>Restores 3 hearts</p></div>
+            <div><strong>Healing potion</strong><p id="healing"></p></div>
           </div>
           <button class="frame primary" id="buy">Buy for 5 <svg><use href="#coin"/></svg></button>
           <p id="stock" role="status"></p>
@@ -81,7 +111,7 @@
         <div id="help" hidden>
           <p>Move with WASD, arrow keys, or tap the ground.</p>
           <p>Follow the path south to Riftwood Fork or north to the Glade. Tap the arrow to travel.</p>
-          <p>Hold Space or tap a raptor to cast Dark Bolt up close. Press Q to heal.</p>
+          <p>Hold Space or tap a raptor to cast Darkning up close. Press Q to heal.</p>
           <p>Tap the shop or press E at the door.</p>
         </div>
         <p id="message" hidden></p>
