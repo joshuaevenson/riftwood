@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { AudioFX } from './audio'
-import { atExit, exits, direction, distance, door, height, reach, step, walkable, width, type Area, type Point } from './field'
+import { atExit, exits, direction, distance, door, height, reach, rift, step, walkable, width, type Area, type Point } from './field'
 
 const ui = (id: string) => document.getElementById(id)!
 const audio = new AudioFX()
@@ -47,7 +47,7 @@ class Clearing extends Phaser.Scene {
   private ambient!: Phaser.GameObjects.Graphics
   private effects!: Phaser.GameObjects.Container
   private motes = Array.from({ length: 58 }, (_, i) => ({
-    x: i < 20 ? 1309 + Phaser.Math.Between(-68, 68) : Phaser.Math.Between(105, 1585),
+    x: i < 20 ? rift.x + Phaser.Math.Between(-68, 68) : Phaser.Math.Between(105, 1585),
     y: Phaser.Math.Between(245, 845), phase: Math.random() * 6.28,
   }))
   private keys = new Set<string>()
@@ -153,6 +153,7 @@ class Clearing extends Phaser.Scene {
   }
 
   private get nearShop() { return this.stats.area === 'glade' && distance(this.gigi, door) < 148 }
+  private get atRift() { return this.stats.area === 'glade' && distance(this.gigi, rift) < 80 }
 
   private show(menu?: Menu) {
     this.menu = menu
@@ -183,6 +184,7 @@ class Clearing extends Phaser.Scene {
 
   private interact() {
     if (this.stats.area !== 'glade') return this.note('The shop is north in Riftwood Glade')
+    if (this.atRift) return this.note('You need to learn Rift Walking to travel through the rift.', 4)
     if (this.nearShop) {
       audio.chime()
       this.show('shop')
@@ -266,6 +268,9 @@ class Clearing extends Phaser.Scene {
       } else if (enemy) {
         if (distance(this.gigi, enemy.sprite) <= reach) this.cast(enemy)
         else this.target = { x, y, enemy }
+      } else if (area === 'glade' && Math.abs(x - rift.x) < 70 && y > 95 && y <= rift.y) {
+        if (this.atRift) this.interact()
+        else this.target = rift
       } else if (Math.abs(x - exits[area].x) <= 100 && (area === 'glade' ? y >= 770 : y <= 180)) {
         this.target = exits[area]
       } else {
@@ -315,8 +320,10 @@ class Clearing extends Phaser.Scene {
     if (dx || dy) {
       const dir = direction({ x: 0, y: 0 }, { x: dx, y: dy })
       const next = step(this.stats.area, this.gigi, dir, stride)
+      const wasAtRift = this.atRift
       this.gigi.setPosition(next.x, next.y)
       this.face(dir, Math.floor(this.clock * 10) % 4)
+      if (!wasAtRift && this.atRift) this.interact()
       if (atExit(this.stats.area, next)) {
         this.enter(exits[this.stats.area].to, true)
         return

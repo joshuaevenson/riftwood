@@ -49,6 +49,25 @@ test('visit the shop, spend gold, and reload', async ({ page }) => {
   await expect(page.locator('.gold')).toHaveText('0')
 })
 
+test('walking up to the rift explains Rift Walking and E repeats the message', async ({ page }) => {
+  await page.keyboard.down('ArrowUp')
+  await page.keyboard.down('ArrowRight')
+  // Stop on the first frame with a message so Gigi doesn't walk past the rift.
+  await page.waitForFunction(() => !document.getElementById('note')!.hidden, undefined, { timeout: 12000 })
+  await page.keyboard.up('ArrowRight')
+  await page.keyboard.up('ArrowUp')
+  const note = page.locator('#note')
+  await expect(note).toHaveText('You need to learn Rift Walking to travel through the rift.')
+  await page.screenshot({ path: 'test-results/rift.png' })
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(note).toBeHidden()
+  await page.keyboard.press('KeyE')
+  await expect(note).toBeVisible()
+  await expect(note).toContainText('Rift Walking')
+  await expect(page.locator('#area')).toHaveText('Riftwood Glade')
+})
+
 test('short range, damage, healing, victory and reset', async ({ page }) => {
   await page.keyboard.press('Space')
   await expect(page.locator('#note')).toContainText('closer')
@@ -150,7 +169,7 @@ test('an original save opens in the Glade and starting over resets player progre
 
 test('touch controls in portrait and landscape', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
-  await page.goto('http://127.0.0.1:5173/')
+  await page.goto('/')
   await expect(page.locator('#hearts svg')).toHaveCount(5)
   await page.screenshot({ path: 'test-results/portrait.png' })
   const rect = (await page.locator('canvas').boundingBox())!
@@ -166,6 +185,11 @@ test('touch controls in portrait and landscape', async ({ browser }) => {
   await page.screenshot({ path: 'test-results/landscape.png' })
   await page.locator('#exit').tap()
   await expect(page.locator('#area')).toHaveText('Riftwood Glade')
+  const glade = (await page.locator('canvas').boundingBox())!
+  await page.touchscreen.tap(glade.x + glade.width * .78, glade.y + glade.height * .23)
+  await expect(page.locator('#note')).toContainText('Rift Walking', { timeout: 12000 })
+  await expect(page.locator('#area')).toHaveText('Riftwood Glade')
+  await page.screenshot({ path: 'test-results/rift-touch.png' })
   await page.locator('#pause').tap()
   await expect(page.locator('#help')).toBeVisible()
   await page.close()
