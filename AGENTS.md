@@ -4,6 +4,7 @@ This guide applies to the whole repository. The two playable screens are **Riftw
 
 ## User direction
 
+- Always make changes in a separate Git worktree and open a pull request when the work is complete.
 - Keep the game simple and easy to host. The user chose **TypeScript and Phaser** for browser play and static hosting after considering Lua and LÖVE. Keep the lightweight Vite setup and avoid unnecessary infrastructure.
 - Build an original top-down action adventure with discrete, screen-by-screen exploration. The Legend of Zelda inspired the movement and screen structure. Rift inspired the world’s leylines and dimensional tears. Use original characters, art and lore.
 - Gigi is a little girl with dark hair and a sorcerer’s powers. Her magic draws on horror, shadows and summoned creatures. Her first spell is a short-range dark lightning bolt called **Dark Bolt**.
@@ -12,7 +13,7 @@ This guide applies to the whole repository. The two playable screens are **Riftw
 
 ## Current playable version
 
-The Glade has an apothecary in the upper left, a glowing rift in the upper right and one roaming raptor. The rift and ley lines are scenery for now. Gigi can explore safely around the shop entrance. Follow the path south to the Fork, a semi-open field with one raptor on each branch. The left and right paths end at the screen edges. Head north to return to the Glade. Approaching a raptor starts a chase.
+The Glade has an apothecary in the upper left, a glowing rift in the upper right and one roaming raptor. The rift tells Gigi she needs to learn **Rift Walking** before she can travel through it. The ley lines are scenery for now. Gigi can explore safely around the shop entrance. Follow the path south to the Fork, a semi-open field with one raptor on each branch. The left and right paths end at the screen edges. Head north to return to the Glade. Approaching a raptor starts a chase.
 
 | Action | Keyboard | Mouse or touch |
 | --- | --- | --- |
@@ -20,6 +21,7 @@ The Glade has an apothecary in the upper left, a glowing rift in the upper right
 | Change screens | Walk down the Glade path or up the Fork path | Tap the gold arrow |
 | Cast | Press or hold Space | Tap the raptor to approach and cast, or use Dark Bolt |
 | Shop | E near the door | Tap the cottage |
+| Try the rift | Walk up to the rift or press E there | Tap the rift |
 | Heal | Q | Tap Potion |
 | Pause | Esc or P | Tap the pause icon |
 

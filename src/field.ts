@@ -1,6 +1,7 @@
 export const width = 1672
 export const height = 941
 export const door = { x: 469, y: 450 }
+export const rift = { x: 1309, y: 395 }
 export const reach = 239
 
 export type Area = 'glade' | 'fork'
