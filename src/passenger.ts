@@ -23,6 +23,8 @@ export function aligned(p: Point) {
 
 // Finding the flower and meeting the passenger can happen in either order.
 export type Passenger = {
+  spell?: 'summon'
+  potion?: 'longshadow'
   met?: boolean
   flower?: 'found' | 'picked'
   dose?: boolean
@@ -34,9 +36,15 @@ export type Passenger = {
 
 export function loadPassenger(data?: Passenger): Passenger | undefined {
   if (data?.rescued === true) {
-    return { rescued: true, read: data.read === true, cat: data.cat === true, pale: data.pale === true }
+    return {
+      rescued: true,
+      spell: data.spell === 'summon' ? 'summon' : undefined,
+      read: data.read === true,
+      cat: data.cat === true,
+      pale: data.pale === true,
+    }
   }
-  if (data?.dose === true) return { met: true, dose: true }
+  if (data?.dose === true) return { met: true, dose: true, potion: data.potion === 'longshadow' ? 'longshadow' : undefined }
   const met = data?.met === true
   const flower = data?.flower === 'found' || data?.flower === 'picked' ? data.flower : undefined
   return met || flower ? { met, flower } : undefined
@@ -60,8 +68,13 @@ export function mum(story: Passenger) {
   return 'I can brew Longshadow. Cast Darkning by the violet flowers and find me a duskbell. The trick is getting it to let go of you.'
 }
 
-export type Line = [speaker: 'Gigi' | 'Moth' | 'Mum' | 'The Last Passenger', words: string]
-export const reunion: Line[] = [
+export type Line = [speaker: 'Gigi' | 'Moth' | 'Mum' | '', words: string]
+export const firstMeeting: Line[] = [
+  ['Gigi', 'Someone’s still on the bus…'],
+  ['Gigi', 'Oh! You can ride a leaf’s shadow.'],
+  ['Gigi', 'My shadow’s too short. Hang on. Mum can make things grow.'],
+]
+const meeting: Line[] = [
   ['Moth', 'You came back!'],
   ['Gigi', 'Have we met?'],
   ['Moth', 'You were taller.'],
@@ -70,14 +83,18 @@ export const reunion: Line[] = [
   ['Gigi', 'What should I call you?'],
   ['Moth', 'Could you try a few? I’ll see if I turn around.'],
   ['Gigi', 'Moth?'],
-  ['The Last Passenger', 'He turns around.'],
-  ['The Last Passenger', 'Learned Summon! Call Moth here to check the paper behind the windshield.'],
+  ['', 'Moth turns around.'],
+]
+export const replayMeeting = [...firstMeeting, ...meeting]
+export const reunion: Line[] = [
+  ...meeting,
+  ['', 'Learned Summon! Choose it on the spell bar to send Moth behind the windshield.'],
 ]
 export const warning: Line[] = [
   ['Moth', '“In case of a rift, keep the children seated.”'],
   ['Gigi', 'Mum says nobody knew what a rift was back then.'],
   ['Moth', 'There’s a date. Somebody scratched it out.'],
-  ['The Last Passenger', 'Moth settles into your shadow. Summon him near other landmarks to scout.'],
+  ['', 'Moth settles into your shadow. Summon him near other landmarks to scout.'],
 ]
 export const windowSeat: Line[] = [
   ['Moth', 'I miss having a lap.'],

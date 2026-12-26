@@ -37,7 +37,7 @@ button:disabled { opacity: .57; cursor: default }
   text-shadow: 0 .15cqw #0c081a;
 }
 header { position: absolute; inset: 1.7cqw 1.9cqw auto; display: flex; align-items: start; justify-content: space-between; pointer-events: none }
-.tools, #player, #purse, #hearts, footer, #move, h1 { display: flex; align-items: center }
+.tools, #player, #purse, #hearts, footer, .slot, h1 { display: flex; align-items: center }
 #player { gap: .9cqw; padding: .48cqw 1cqw .48cqw .48cqw }
 .portrait {
   width: 4.75cqw; height: 4.75cqw;
@@ -80,6 +80,21 @@ kbd {
   background: #37324c; color: #fff5db; border: .12cqw solid #9a8593; border-radius: .27cqw;
   box-shadow: 0 .14cqw #0c081a, inset 0 -.19cqw #1e172c;
 }
+.slot button { gap: .5em; height: 100% }
+.slot:has(.choose:not([hidden])) { padding-right: .25em }
+.choose { width: 1.85em; border-radius: .2em; background: #413450 }
+.choose::before {
+  content: ''; width: .72em; height: .45em; background: #ffda82;
+  clip-path: polygon(0 100%, 0 67%, 17% 67%, 17% 33%, 33% 33%, 33% 0, 67% 0, 67% 33%, 83% 33%, 83% 67%, 100% 67%, 100% 100%);
+}
+#drink.longshadow svg, #equip-longshadow svg { filter: hue-rotate(-85deg) drop-shadow(0 2px #100c20) }
+#picker button {
+  padding: .65em .85em; justify-content: start; background: #140f24;
+  border: .1em solid #544058; border-radius: .25em;
+}
+#picker button[aria-pressed="true"] { border-color: #e3bb74; background: #3b2c52 }
+#picker button[aria-pressed="true"]::after { content: 'Equipped'; font-size: .75em; color: #ffda82; margin-left: auto }
+#picker button:focus-visible { outline: 2px solid #fff0cb }
 #count { color: #ffd58e; font-weight: 700 }
 #cast.cooling img { filter: grayscale(1); opacity: .6 }
 #exit {
@@ -136,8 +151,7 @@ section:has(#skills:not([hidden])) { width: 26em; max-width: 92%; padding: 1.15e
 .skill progress::-moz-progress-bar { background: var(--accent); box-shadow: inset 0 .15em #ffffff45 }
 #skills > p { font-size: .85em; margin: 1em 0 }
 @media (pointer: coarse), (max-width: 700px) {
-  #move, kbd { display: none }
-  #cast { border: 0 }
+  kbd { display: none }
   footer, #hint, #note, #level-up { font-size: 2.25cqw }
   footer > * { height: 3.7cqw }
   .tools button { width: 5cqw }
@@ -152,7 +166,9 @@ section:has(#skills:not([hidden])) { width: 26em; max-width: 92%; padding: 1.15e
   #exit.north { top: 0 }
   #exit svg { width: 5.5cqw }
   footer { bottom: -15cqw; font-size: 3.8cqw; padding: 1.5cqw 0 }
-  footer > * { height: 7cqw; padding: 0 1.6cqw }
+  footer > * { height: 8cqw; padding: 0 1.6cqw }
+  .slot button { gap: .3em }
+  .choose { width: 2.3em }
   header { top: -15cqw }
   header, .tools { align-items: center }
   .tools .frame { height: 9cqw; font-size: 4cqw }
@@ -179,13 +195,13 @@ section:has(#skills:not([hidden])) { width: 26em; max-width: 92%; padding: 1.15e
   --edge: #d3a5ff; color: #f5dcff;
 }
 #action:not([hidden]) ~ #note { bottom: 12.5cqw }
-#summon, #companion { color: #e2c0ff }
-#summon img { width: 1.75em }
-#summon:disabled { opacity: .65 }
+#companion { color: #e2c0ff }
 #quest, #mum {
   font-size: .95em; padding: .55em .9em; margin-bottom: .8em;
   border-left: .18em solid #bb8be8; background: #201733; text-align: left;
 }
+#quest > div { display: flex; align-items: center; justify-content: space-between }
+#replay { width: auto; margin: 0; padding: .1em .45em; font-size: .9em; color: #ffda82; background: #403050 }
 #quest strong, #mum strong { color: #e0baff }
 #quest p, #mum p { margin: .2em 0 0; color: #fff0cb }
 #overlay section:has(#shop:not([hidden])), #overlay section:has(#help:not([hidden])) {
@@ -223,8 +239,6 @@ section:has(#skills:not([hidden])) { width: 26em; max-width: 92%; padding: 1.15e
   #conversation { inset: -16cqw 0 }
   #speech { font-size: 4.1cqw; gap: .7em }
   #speaker-art { width: 3em; height: 3em }
-  footer:has(#summon:not([hidden])) { font-size: 3.4cqw }
-  footer:has(#summon:not([hidden])) > * { padding-inline: 1.1cqw }
 }
 
 /* Keep the bus windows, south exit and characters visible during story beats. */

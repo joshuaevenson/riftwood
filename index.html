@@ -64,11 +64,14 @@
     <p id="note" class="frame" role="status" hidden></p>
     <p id="level-up" class="frame" role="status" hidden></p>
     <footer class="frame">
-      <div id="move"><kbd>WASD</kbd> Move</div>
-      <button id="cast"><kbd>Space</kbd><img src="./bolt.svg" alt=""> Darkning</button>
-      <button id="summon" hidden><kbd>R</kbd><img src="./moth.svg" alt=""> Summon</button>
-      <button id="drink"><kbd>Q</kbd><svg><use href="#potion"/></svg> Potion <small id="count"></small></button>
-      <button id="interact"><kbd>E</kbd> Interact</button>
+      <div class="slot">
+        <button id="cast"><kbd>Space</kbd><img src="./bolt.svg" alt=""><span>Darkning</span></button>
+        <button class="choose" id="choose-spell" aria-label="Choose spell" aria-haspopup="dialog" title="Change spell (1)" hidden></button>
+      </div>
+      <div class="slot">
+        <button id="drink"><kbd>Q</kbd><svg><use href="#potion"/></svg><span>Healing</span><small id="count"></small></button>
+        <button class="choose" id="choose-potion" aria-label="Choose potion" aria-haspopup="dialog" title="Change potion (2)" hidden></button>
+      </div>
       <button id="open-skills" aria-haspopup="dialog"><kbd>K</kbd>
         <svg viewBox="0 0 22 18" aria-hidden="true">
           <path fill="#9c5735" d="M0 2h22v14h-9v2H9v-2H0z"/>
@@ -90,6 +93,12 @@
     <div id="overlay" hidden>
       <section role="dialog" aria-modal="true" aria-labelledby="title" class="frame">
         <h2 id="title"></h2>
+        <div id="picker" hidden>
+          <button id="equip-darkning"><img src="./bolt.svg" alt="">Darkning</button>
+          <button id="equip-summon"><img src="./moth.svg" alt="">Summon</button>
+          <button id="equip-healing"><svg><use href="#potion"/></svg>Healing <small></small></button>
+          <button id="equip-longshadow"><svg><use href="#potion"/></svg>Longshadow ×1</button>
+        </div>
         <div id="skills" hidden>
           <div class="skill" id="darkning">
             <div class="icon"><img src="./bolt.svg" alt=""></div>
@@ -122,10 +131,13 @@
           <p id="stock" role="status"></p>
         </div>
         <div id="help" hidden>
-          <div id="quest"><strong>The Last Passenger</strong><p></p></div>
+          <div id="quest">
+            <div><strong></strong><button id="replay" hidden>Replay meeting</button></div>
+            <p></p>
+          </div>
           <p>Move with WASD, arrow keys, or tap the ground.</p>
           <p>Tap the gold arrow or walk along the path to travel.</p>
-          <p>Hold Space or tap a raptor to cast Darkning up close. Press Q to heal.</p>
+          <p>Space casts your spell. Q drinks your potion. Switch with 1 or 2, or tap the arrows on the bar.</p>
           <p>Tap to interact or press E nearby. Cast magic to see what’s hidden.</p>
         </div>
         <p id="message" hidden></p>

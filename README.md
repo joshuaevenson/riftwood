@@ -8,10 +8,12 @@ npm run dev -- --open
 The headlights on the old school bus have come on again. Talk to Gigi’s mum at the apothecary or follow the south path to Riftwood Fork. **Pause** shows a hint if you get stuck.
 
 - Move with **WASD**, the arrow keys or a tap on the ground. Walk to the gold arrow or tap it to travel.
-- Cast **Darkning** with **Space** or the lightning button. Try it even when there’s nothing to fight. Watch the shadows as the flash fades.
-- Use **E** or tap the nearby prompt to investigate. Advance conversations with **E**, **Enter**, **Space** or a tap on the dialogue.
-- Drink a healing potion with **Q** or **Potion**. Longshadow has its own prompt. You can line up your shadow by tapping the bus step before you commit the dose.
-- Once you learn **Summon**, press **R** or tap **Summon** to send Moth scouting. Try different places.
+- **Space** casts your equipped spell. **Q** drinks your equipped potion. Tap the spell or potion itself to use it.
+- When you have another option, tap the arrow beside a slot to choose what to equip. **1** switches spells and **2** switches potions. Switching is free. The game remembers your choices.
+- Try **Darkning** even when there’s nothing to fight. Watch the shadows as the flash fades.
+- Use **E** or tap the nearby prompt to investigate. Read at your own pace. Advance with **E**, **Enter**, **Space** or a tap on the dialogue. Use **Pause → Replay meeting** to reread the encounter, even after the rescue.
+- Equip **Longshadow** when you’re ready to cross. Tap the bus step to line up your shadow. Drinking takes a separate action and returns your potion slot to **Healing**.
+- Equip and cast **Summon** to send Moth scouting. Try different places.
 
 Progress saves in this browser for the current run. Raptors return on each visit. Defeat or **Pause → Start over** resets the mission and skills.
 

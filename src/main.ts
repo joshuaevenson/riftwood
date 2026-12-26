@@ -2,8 +2,8 @@ import Phaser from 'phaser'
 import { loadPractice, progress, skills, type Skill } from './skills'
 import { AudioFX } from './audio'
 import { atExit, exits, direction, distance, door, height, reach, rift, step, walkable, width, type Area, type Point } from './field'
-import { aligned, byBus, clue, closeCall, crossing, duskbell, flowers, loadPassenger, mum,
-  observations, reunion, truck, warning, windowSeat, type Line, type Passenger } from './passenger'
+import { aligned, byBus, clue, closeCall, crossing, duskbell, flowers, firstMeeting, loadPassenger, mum,
+  observations, replayMeeting, reunion, truck, warning, windowSeat, type Line, type Passenger } from './passenger'
 import { Shadows, type Sequence } from './shadows'
 
 const ui = (id: string) => document.getElementById(id)!
@@ -28,7 +28,8 @@ function load(): ReturnType<typeof initial> {
   return initial()
 }
 
-type Menu = 'skills' | 'pause' | 'shop' | 'defeat' | 'restart'
+type Slot = 'spell' | 'potion'
+type Menu = Slot | 'skills' | 'pause' | 'shop' | 'defeat' | 'restart'
 type Raptor = {
   id: 'raptor' | 'west' | 'east'
   health: number
@@ -53,7 +54,7 @@ class Clearing extends Phaser.Scene {
   private scout?: Point
   private report?: Line[]
   private visits = { bus: 0, door: 0, field: 0, rift: 0, truck: 0 }
-  private busHint = 0
+  private watchingBus = false
   private closeCallPending = false
   private gigi!: Sprite
   private background!: Phaser.GameObjects.Image
@@ -122,7 +123,6 @@ class Clearing extends Phaser.Scene {
     this.raptors = []
     this.bar.clear()
     this.shadows.reset()
-    this.busHint = 0
     this.stats.area = area
     const glade = area === 'glade'
     this.background.setTexture(area).setDisplaySize(width, height)
@@ -137,7 +137,6 @@ class Clearing extends Phaser.Scene {
     document.title = 'Gigi • ' + name
     ui('exit').classList.toggle('north', !glade)
     ui('exit').setAttribute('aria-label', glade ? 'Go south to Riftwood Fork' : 'Return north to Riftwood Glade')
-    ui('interact').hidden = !glade
     ui('action').hidden = true
     ui('note').hidden = true
     this.toastTime = 0
@@ -161,13 +160,53 @@ class Clearing extends Phaser.Scene {
     ui('bonus').setAttribute('aria-label', bonus + (bonus === 1 ? ' bonus heart' : ' bonus hearts'))
     ui('purse').setAttribute('aria-label', gold + ' gold')
     document.querySelector('.gold')!.textContent = String(gold)
-    ui('summon').hidden = ui('companion').hidden = !this.story.rescued
-    ui('count').textContent = '×' + potions
+    this.refreshSlots()
     ui('stock').textContent = potions + ' in bag  •  ' + gold + ' gold left'
     const buy = ui('buy') as HTMLButtonElement
     buy.disabled = gold < 5
     if (buy.disabled) ui('stock').textContent += ' • Need 5 gold'
     this.save()
+  }
+
+  private refreshSlots() {
+    const { spell, potion, rescued, dose } = this.story
+    const moth = spell === 'summon'
+    const longshadow = potion === 'longshadow'
+    ui('cast').querySelector('img')!.src = moth ? './moth.svg' : './bolt.svg'
+    ui('cast').querySelector('span')!.textContent = moth ? 'Summon' : 'Darkning'
+    ui('drink').classList.toggle('longshadow', longshadow)
+    ui('drink').querySelector('span')!.textContent = longshadow ? 'Longshadow' : 'Healing'
+    ui('count').textContent = '×' + (longshadow ? 1 : this.stats.potions)
+    ui('choose-spell').hidden = ui('companion').hidden = !rescued
+    ui('choose-potion').hidden = !dose
+  }
+
+  private equip(slot: Slot, alternate: boolean) {
+    if (slot === 'spell') {
+      if (!this.story.rescued) return
+      this.story.spell = alternate ? 'summon' : undefined
+    } else {
+      if (!this.story.dose) return
+      this.story.potion = alternate ? 'longshadow' : undefined
+    }
+    this.cancelTarget()
+    this.keys.clear()
+    this.refreshSlots()
+    this.save()
+    if (this.menu) this.show()
+    audio.chime()
+  }
+
+  private showChoices(slot: Slot) {
+    const spell = slot === 'spell'
+    const selected = spell ? this.story.spell ?? 'darkning' : this.story.potion ?? 'healing'
+    ui('equip-healing').querySelector('small')!.textContent = '×' + this.stats.potions
+    for (const name of ['darkning', 'summon', 'healing', 'longshadow']) {
+      const choice = ui('equip-' + name)
+      choice.hidden = spell !== (name === 'darkning' || name === 'summon')
+      choice.setAttribute('aria-pressed', String(name === selected))
+    }
+    return 'equip-' + selected
   }
 
   private save() {
@@ -214,7 +253,7 @@ class Clearing extends Phaser.Scene {
   private get atRift() { return this.stats.area === 'glade' && distance(this.gigi, rift) < 80 }
 
   private lockControls(locked: boolean) {
-    for (const id of ['world', 'exit', 'pause', 'sound', 'open-skills', 'cast', 'drink', 'interact', 'summon'])
+    for (const id of ['world', 'exit', 'pause', 'sound', 'open-skills', 'cast', 'drink', 'choose-spell', 'choose-potion'])
       ui(id).inert = locked
   }
 
@@ -232,11 +271,17 @@ class Clearing extends Phaser.Scene {
       return
     }
     ui('title').textContent = {
-      skills: 'Skills', shop: 'Potion Shop', pause: 'Paused', defeat: 'Gigi fell', restart: 'Start over?',
+      spell: 'Choose spell', potion: 'Choose potion', skills: 'Skills', shop: 'Potion Shop', pause: 'Paused', defeat: 'Gigi fell', restart: 'Start over?',
     }[menu]
+    const picker = menu === 'spell' || menu === 'potion'
+    ui('picker').hidden = !picker
     ui('skills').hidden = menu !== 'skills'
     if (menu === 'skills') this.showSkills()
-    if (menu === 'pause') ui('quest').querySelector('p')!.textContent = clue(this.story)
+    if (menu === 'pause') {
+      ui('replay').hidden = !(this.story.met || this.story.rescued) || !!this.sequence
+      ui('quest').querySelector('strong')!.textContent = this.story.rescued ? 'Moth' : 'The Last Passenger'
+      ui('quest').querySelector('p')!.textContent = clue(this.story)
+    }
     if (menu === 'shop') {
       ui('mum').querySelector('p')!.textContent = mum(this.story)
       ui('brew').hidden = !(this.story.met && this.story.flower === 'picked')
@@ -247,12 +292,13 @@ class Clearing extends Phaser.Scene {
     ui('message').hidden = menu !== 'defeat' && menu !== 'restart'
     ui('message').textContent = menu === 'defeat' ? 'The raptor got you this time.' : 'Return to the Glade and reset your mission, skills, hearts, gold and potions?'
     ui('resume').hidden = menu === 'defeat'
-    ui('resume').textContent = menu === 'shop' ? 'Leave shop' : menu === 'restart' ? 'Cancel' : 'Resume'
-    ui('restart').hidden = menu === 'shop' || menu === 'skills'
+    ui('resume').textContent = menu === 'shop' ? 'Leave shop' : menu === 'restart' || picker ? 'Cancel' : 'Resume'
+    ui('restart').hidden = picker || menu === 'shop' || menu === 'skills'
     ui('restart').textContent = menu === 'defeat' ? 'Try again' : 'Start over'
     let focus = menu === 'defeat' ? 'restart' : 'resume'
     if (menu === 'shop' && this.stats.gold >= 5) focus = 'buy'
     if (menu === 'shop' && !ui('brew').hidden) focus = 'brew'
+    if (picker) focus = this.showChoices(menu)
     ui(focus).focus({ preventScroll: true })
   }
 
@@ -267,11 +313,14 @@ class Clearing extends Phaser.Scene {
   private updatePrompt() {
     let label = ''
     if (this.atBus) {
-      if (this.story.rescued) label = 'Scout the bus'
+      if (this.story.rescued) label = this.story.spell ? 'Scout the bus' : 'Choose Summon'
       else if (!this.story.met) label = 'Cast Darkning'
-      else if (this.story.dose) label = aligned(this.gigi) ? 'Use Longshadow · 1 dose' : 'Line up with the step'
-      else label = 'Watch the passenger'
-    } else if (this.nearbyFlower) {
+      else if (this.story.dose) {
+        if (!aligned(this.gigi)) label = 'Line up with the step'
+        else label = this.story.potion ? 'Use Longshadow · 1 dose' : 'Choose Longshadow'
+      } else label = 'Watch the passenger'
+    } else if (this.atRift) label = 'Inspect rift'
+    else if (this.nearbyFlower && !this.story.rescued && !this.story.dose) {
       label = this.nearbyFlower === duskbell && this.story.flower === 'found' ? 'Pick duskbell' : 'Cast Darkning'
     }
     ui('action').hidden = !label || !!this.menu
@@ -286,8 +335,7 @@ class Clearing extends Phaser.Scene {
       this.shadows.meet(this.clock)
       this.story.met = true
       this.save()
-      this.note('Gigi • Someone’s still on the bus…', 3.5)
-      this.busHint = this.clock + 4
+      this.talk(firstMeeting)
       return true
     }
     if (this.stats.area === 'glade' && !this.story.flower && !this.story.dose && !this.story.rescued &&
@@ -306,13 +354,15 @@ class Clearing extends Phaser.Scene {
   private brew() {
     if (this.menu !== 'shop' || !this.story.met || this.story.flower !== 'picked') return
     this.story = { met: true, dose: true }
+    this.refreshSlots()
     this.save()
     this.show()
     audio.heal()
-    this.talk([['Mum', 'Longshadow. One dose. Stand between the lamp and the bus step, then drink.']])
+    this.talk([['Mum', 'One dose of Longshadow. Choose it on your potion bar. Drink when your shadow points at the step.']])
   }
 
   private talk(lines: Line[]) {
+    this.watchingBus = lines === firstMeeting && this.atBus
     this.lines = [...lines]
     this.keys.clear()
     this.cancelTarget()
@@ -325,12 +375,14 @@ class Clearing extends Phaser.Scene {
   private nextLine() {
     const line = this.lines.shift()
     if (!line) {
+      this.watchingBus = false
       this.lockControls(false)
       ui('conversation').hidden = true
       ui('speech').blur()
       return
     }
     const [speaker, words] = line
+    ui('speaker').hidden = !speaker
     ui('speaker').textContent = speaker
     ui('speaker-art').classList.toggle('gigi', speaker === 'Gigi')
     ui('speaker-art').hidden = speaker === 'Mum'
@@ -340,7 +392,8 @@ class Clearing extends Phaser.Scene {
   }
 
   private cross() {
-    if (!this.atBus || !this.story.dose || !aligned(this.gigi)) return
+    if (!this.story.potion) return this.show('potion')
+    if (!this.atBus || !aligned(this.gigi)) return this.note('Line up your shadow with the bus step first.', 3)
     this.startSequence('cross')
   }
 
@@ -354,7 +407,7 @@ class Clearing extends Phaser.Scene {
   }
 
   private summon() {
-    if (!this.story.rescued || this.menu || this.sequence) return
+    if (!this.story.spell || this.menu || this.sequence) return
     this.reveal()
     const glade = this.stats.area === 'glade'
     const place = this.atBus ? 'bus' : glade && this.nearShop ? 'door'
@@ -392,17 +445,16 @@ class Clearing extends Phaser.Scene {
   private interact() {
     if (this.sequence) return
     if (this.atBus) {
-      if (this.story.rescued) return this.summon()
+      if (this.story.rescued) return this.story.spell ? this.summon() : this.show('spell')
       if (!this.story.met) return this.cast()
       if (this.story.dose) {
         if (aligned(this.gigi)) return this.cross()
         this.target = crossing
         return
       }
-      this.note('Gigi • My shadow’s too short. Maybe Mum can help.', 4)
-      return
+      return this.talk(firstMeeting)
     }
-    if (this.nearbyFlower) {
+    if (this.nearbyFlower && !this.story.rescued && !this.story.dose) {
       if (this.nearbyFlower !== duskbell || this.story.flower !== 'found') return this.cast()
       this.story.flower = 'picked'
       this.shadows.pick(this.gigi, this.clock)
@@ -421,6 +473,7 @@ class Clearing extends Phaser.Scene {
 
   private drink() {
     if (this.sequence) return
+    if (this.story.potion) return this.cross()
     if (!this.stats.potions) return this.note('Out of potions • Visit the shop')
     if (this.stats.hearts >= 5) return this.note('Hearts already full')
     if (this.story.rescued && !this.story.pale && this.stats.hearts <= 2) this.closeCallPending = true
@@ -465,7 +518,8 @@ class Clearing extends Phaser.Scene {
       }
       if (this.sequence) return
       this.keys.add(key)
-      if (key === 'KeyR') this.summon()
+      if (key === 'Digit1') this.equip('spell', !this.story.spell)
+      if (key === 'Digit2') this.equip('potion', !this.story.potion)
       if (key === 'KeyE') this.interact()
       if (key === 'KeyQ') this.drink()
       if (key === 'Space') this.cast()
@@ -477,9 +531,21 @@ class Clearing extends Phaser.Scene {
     })
     window.addEventListener('pointerdown', () => audio.unlock())
     ui('speech').onclick = () => this.nextLine()
+    ui('replay').onclick = () => {
+      this.show()
+      this.talk(this.story.rescued ? replayMeeting : firstMeeting)
+    }
     ui('brew').onclick = () => this.brew()
     ui('action').onclick = () => this.interact()
-    ui('summon').onclick = () => this.summon()
+    ui('choose-spell').onclick = () => { if (!this.sequence) this.show('spell') }
+    ui('choose-potion').onclick = () => { if (!this.sequence) this.show('potion') }
+    ui('equip-darkning').onclick = () => this.equip('spell', false)
+    ui('equip-summon').onclick = () => this.equip('spell', true)
+    ui('equip-healing').onclick = () => this.equip('potion', false)
+    ui('equip-longshadow').onclick = () => this.equip('potion', true)
+    ui('overlay').onclick = event => {
+      if (event.target === ui('overlay') && (this.menu === 'spell' || this.menu === 'potion')) this.show()
+    }
     ui('open-skills').onclick = () => this.show('skills')
     ui('pause').onclick = () => this.show('pause')
     ui('sound').onclick = () => {
@@ -511,7 +577,7 @@ class Clearing extends Phaser.Scene {
       audio.chime()
       if (this.stats.gold < 5) ui('resume').focus()
     }
-    ui('visit').onclick = ui('interact').onclick = () => this.interact()
+    ui('visit').onclick = () => this.interact()
     ui('drink').onclick = () => this.drink()
     ui('cast').onclick = () => this.cast()
     ui('exit').onclick = () => {
@@ -529,13 +595,14 @@ class Clearing extends Phaser.Scene {
       if (area === 'fork' && x >= 123 && x <= 540 && y > 85 && y < 267) {
         if (this.atBus && !this.story.dose) this.interact()
         else this.target = crossing
-      } else if (area === 'glade' && flower) {
+      } else if (area === 'glade' && flower && !this.story.rescued && !this.story.dose) {
         if (this.nearbyFlower === flower) this.interact()
         else this.target = { x: flower.x+72, y: flower.y, interact: true }
       } else if (area === 'glade' && x > 250 && x < 694 && y > 110 && y < 438) {
         if (this.nearShop) this.interact()
         else this.target = { ...door, interact: true }
       } else if (enemy) {
+        if (this.story.spell) return this.show('spell')
         if (distance(this.gigi, enemy.sprite) <= reach) this.cast(enemy)
         else this.target = { x, y, enemy }
       } else if (area === 'glade' && Math.abs(x - rift.x) < 70 && y > 95 && y <= rift.y) {
@@ -648,6 +715,7 @@ class Clearing extends Phaser.Scene {
   }
 
   private cast(hit = this.closest(this.gigi, reach)) {
+    if (this.story.spell) return this.summon()
     if (this.cooldown || this.menu || this.sequence) return
     const found = this.reveal()
     this.cooldown = .52
@@ -756,8 +824,16 @@ class Clearing extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    if (this.menu || !ui('conversation').hidden) return
+    if (this.menu) return
     const dt = Math.min(delta / 1000, .05)
+    if (!ui('conversation').hidden) {
+      // Let the player study Moth and the leaf while the rest of the encounter waits.
+      if (this.watchingBus) {
+        this.clock += dt
+        this.shadows.draw(this.stats.area, this.gigi, this.clock, this.story)
+      }
+      return
+    }
     this.clock += dt
     this.invulnerable = Math.max(0, this.invulnerable - dt)
     this.cooldown = Math.max(0, this.cooldown - dt)
@@ -772,20 +848,16 @@ class Clearing extends Phaser.Scene {
       return
     }
     this.move(dt)
-    if (this.menu || this.sequence) return
+    if (this.menu || this.sequence || !ui('conversation').hidden) return
     this.bar.clear()
     for (const r of this.raptors) this.enemy(r, dt)
     this.gigi.setDepth(this.gigi.y)
     this.shade.setPosition(this.gigi.x, this.gigi.y - 6)
     if (this.invulnerable && Math.floor(this.invulnerable * 9) % 2) this.gigi.setTint(0xff718f)
     else this.gigi.clearTint()
-    ui('cast').classList.toggle('cooling', this.cooldown > 0)
+    ui('cast').classList.toggle('cooling', !this.story.spell && this.cooldown > 0)
     this.shadows.draw(this.stats.area, this.gigi, this.clock, this.story)
     this.updatePrompt()
-    if (this.busHint && this.clock > this.busHint) {
-      this.busHint = 0
-      if (this.atBus && !this.story.dose && !this.story.rescued) this.note('Gigi • Hang on. Mum can make things grow.', 4)
-    }
     if (!this.menu && this.closeCallPending && !this.raptors.some(r => r.chasing)) {
       this.closeCallPending = false
       this.story.pale = true

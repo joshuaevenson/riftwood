@@ -116,7 +116,7 @@ test('walk south, defeat both Fork raptors and fight them again on return', asyn
     await page.keyboard.up('ArrowDown')
     await page.waitForTimeout(400)
     await page.screenshot({ path: `test-results/fork-${gold}.png` })
-    await expect(page.locator('#interact')).toBeHidden()
+    await expect(page.locator('#action')).toBeHidden()
     await page.keyboard.press('KeyE')
     await expect(page.locator('#shop')).toBeHidden()
 
