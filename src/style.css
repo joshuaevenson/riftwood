@@ -172,3 +172,77 @@ section:has(#skills:not([hidden])) { width: 26em; max-width: 92%; padding: 1.15e
   h2 { font-size: 4.8cqw }
   #overlay { inset: -17cqw 0 }
 }
+
+#action {
+  position: absolute; left: 50%; translate: -50% 0; bottom: 7.5cqw; gap: .7em;
+  padding: .4em .8em; font-size: 1.58cqw; white-space: nowrap;
+  --edge: #d3a5ff; color: #f5dcff;
+}
+#action:not([hidden]) ~ #note { bottom: 12.5cqw }
+#summon, #companion { color: #e2c0ff }
+#summon img { width: 1.75em }
+#summon:disabled { opacity: .65 }
+#quest, #mum {
+  font-size: .95em; padding: .55em .9em; margin-bottom: .8em;
+  border-left: .18em solid #bb8be8; background: #201733; text-align: left;
+}
+#quest strong, #mum strong { color: #e0baff }
+#quest p, #mum p { margin: .2em 0 0; color: #fff0cb }
+#overlay section:has(#shop:not([hidden])), #overlay section:has(#help:not([hidden])) {
+  width: min(25em,92%); max-height: 96%; overflow-y: auto; touch-action: pan-y;
+  padding: 1em; line-height: 1.2;
+}
+#overlay section:has(#shop:not([hidden])) h2 { margin-bottom: .4em }
+#conversation {
+  position: absolute; inset: 0; display: grid; justify-items: center;
+  align-items: end; background: linear-gradient(transparent 58%, #080616de);
+}
+#speech {
+  width: min(36em,92%); min-height: 6.1em; margin-bottom: 2.6cqw;
+  font-size: 1.85cqw; line-height: 1.25; gap: 1em; padding: .78em 1em;
+  text-align: left; justify-content: start; --edge: #d4a4ff;
+  background: linear-gradient(#282340,#130e24);
+}
+#speaker-art {
+  width: 4em; height: 4em; flex-shrink: 0; border: .1em solid #a273bb;
+  background: url('/moth.svg') center / 90% auto no-repeat, radial-gradient(#8547ad,#21133c);
+}
+#speaker-art.gigi { background: url('/actors.png') 6.15% 1% / 626% no-repeat, radial-gradient(#b671dd, #482665) }
+#speaker { display: block; color: #f1bfff; margin-bottom: .18em; font-size: 1.13em }
+#advance { margin-left: auto; color: #ffda82; white-space: nowrap; font-size: .75em }
+#speech:hover { color: #fff0cb }
+@media (pointer: coarse), (max-width: 700px) {
+  #action, #speech { font-size: 2.4cqw }
+  #action:not([hidden]) ~ #note { bottom: 14cqw }
+}
+@media (max-aspect-ratio: 1/1) {
+  #action { bottom: 1cqw; font-size: 3.85cqw; padding: .65em 1em }
+  #exit:not(.north) ~ #action { bottom: 11cqw }
+  #exit:not(.north) ~ #action:not([hidden]) ~ #note { bottom: 23cqw }
+  #note { width: max-content; max-width: 92% }
+  #conversation { inset: -16cqw 0 }
+  #speech { font-size: 4.1cqw; gap: .7em }
+  #speaker-art { width: 3em; height: 3em }
+  footer:has(#summon:not([hidden])) { font-size: 3.4cqw }
+  footer:has(#summon:not([hidden])) > * { padding-inline: 1.1cqw }
+}
+
+/* Keep the bus windows, south exit and characters visible during story beats. */
+@media (aspect-ratio > 1/1) {
+  #screen:has(#exit.north) #player { margin-top: -.9cqw; padding: .26cqw .7cqw .26cqw .26cqw }
+  #screen:has(#exit.north) .portrait { width: 3.55cqw; height: 3.55cqw }
+  #screen:has(#exit.north) .status { display: flex; align-items: center; gap: .65cqw; font-size: 1.65cqw }
+  #exit:not(.north) ~ #action { left: 26%; bottom: 7.4cqw }
+}
+#screen:has(#conversation:not([hidden])) footer { visibility: hidden }
+#speech:focus-visible { outline-color: #ffd786 }
+#exit:focus:not(:focus-visible), #speech:focus:not(:focus-visible) { outline: none }
+@media (aspect-ratio > 1/1) and (pointer: coarse), (aspect-ratio > 1/1) and (max-width: 700px) {
+  #overlay section:has(#help:not([hidden])), #overlay section:has(#shop:not([hidden])) {
+    width: 61cqw; font-size: 2.1cqw; padding: .75em;
+  }
+  #overlay section:has(#skills:not([hidden])) { font-size: 2.05cqw; padding: .8em }
+  #help > p { margin: .4em 0 }
+  #overlay h2, #quest, #mum { margin-bottom: .4em }
+  #skills > p { margin: .55em 0 }
+}

@@ -60,11 +60,13 @@
       </svg>
     </button>
     <div id="hint" hidden><button class="frame" id="visit"><kbd>E</kbd> Potion shop</button></div>
+    <button class="frame" id="action" hidden><kbd>E</kbd><span></span></button>
     <p id="note" class="frame" role="status" hidden></p>
     <p id="level-up" class="frame" role="status" hidden></p>
     <footer class="frame">
       <div id="move"><kbd>WASD</kbd> Move</div>
       <button id="cast"><kbd>Space</kbd><img src="./bolt.svg" alt=""> Darkning</button>
+      <button id="summon" hidden><kbd>R</kbd><img src="./moth.svg" alt=""> Summon</button>
       <button id="drink"><kbd>Q</kbd><svg><use href="#potion"/></svg> Potion <small id="count"></small></button>
       <button id="interact"><kbd>E</kbd> Interact</button>
       <button id="open-skills" aria-haspopup="dialog"><kbd>K</kbd>
@@ -78,6 +80,13 @@
         </svg> Skills
       </button>
     </footer>
+    <div id="conversation" hidden>
+      <button class="frame" id="speech" aria-live="polite">
+        <span id="speaker-art"></span>
+        <span><strong id="speaker"></strong><span id="words"></span></span>
+        <span id="advance"><kbd>E</kbd> ▼</span>
+      </button>
+    </div>
     <div id="overlay" hidden>
       <section role="dialog" aria-modal="true" aria-labelledby="title" class="frame">
         <h2 id="title"></h2>
@@ -98,9 +107,13 @@
               <div class="skill-line"><progress aria-label="Potions consumed"></progress><span></span></div>
             </div>
           </div>
+          <p id="companion" hidden>Summon · Moth scouts nearby shadows.</p>
           <p>Bonus healing can take you past 5 hearts.</p>
         </div>
         <div id="shop" hidden>
+          <div id="mum"><strong>Mum</strong><p></p>
+            <button id="brew" class="frame primary" hidden><kbd>E</kbd> Brew Longshadow · Free</button>
+          </div>
           <div class="item">
             <svg><use href="#potion"/></svg>
             <div><strong>Healing potion</strong><p id="healing"></p></div>
@@ -109,10 +122,11 @@
           <p id="stock" role="status"></p>
         </div>
         <div id="help" hidden>
+          <div id="quest"><strong>The Last Passenger</strong><p></p></div>
           <p>Move with WASD, arrow keys, or tap the ground.</p>
-          <p>Follow the path south to Riftwood Fork or north to the Glade. Tap the arrow to travel.</p>
+          <p>Tap the gold arrow or walk along the path to travel.</p>
           <p>Hold Space or tap a raptor to cast Darkning up close. Press Q to heal.</p>
-          <p>Tap the shop or press E at the door.</p>
+          <p>Tap to interact or press E nearby. Cast magic to see what’s hidden.</p>
         </div>
         <p id="message" hidden></p>
         <button id="resume" class="frame">Resume</button>

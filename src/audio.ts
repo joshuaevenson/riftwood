@@ -25,6 +25,11 @@ export class AudioFX {
     osc.stop(start + length)
   }
 
+  tug() { this.tone(540, 1450, .18, 'sine') }
+  summon() {
+    this.tone(180, 560, .65, 'triangle')
+    this.tone(1040, 410, .8, 'sine', .16)
+  }
   bolt() {
     this.tone(360, 35, .27, 'sawtooth')
     this.tone(1300, 96, .14, 'square', .035)

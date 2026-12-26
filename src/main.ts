@@ -2,24 +2,27 @@ import Phaser from 'phaser'
 import { loadPractice, progress, skills, type Skill } from './skills'
 import { AudioFX } from './audio'
 import { atExit, exits, direction, distance, door, height, reach, rift, step, walkable, width, type Area, type Point } from './field'
+import { aligned, byBus, clue, closeCall, crossing, duskbell, flowers, loadPassenger, mum,
+  observations, reunion, truck, warning, windowSeat, type Line, type Passenger } from './passenger'
+import { Shadows, type Sequence } from './shadows'
 
 const ui = (id: string) => document.getElementById(id)!
 const audio = new AudioFX()
 const saveKey = 'gigi.riftwood.v1'
 const raptorHealth = 12
 const initial = () => ({
-  area: 'glade' as Area, hearts: 5, gold: 10, potions: 1, skills: loadPractice(),
+  area: 'glade' as Area, hearts: 5, gold: 10, potions: 1, skills: loadPractice(), passenger: undefined as Passenger | undefined,
 })
 function load(): ReturnType<typeof initial> {
   try {
     // Older saves may omit the area or include raptor health.
-    const { area = 'glade', hearts, gold, potions, skills: savedSkills } = JSON.parse(localStorage.getItem(saveKey) ?? '{}')
+    const { area = 'glade', hearts, gold, potions, skills: savedSkills, passenger } = JSON.parse(localStorage.getItem(saveKey) ?? '{}')
     const practice = loadPractice(savedSkills)
     const bonus = progress(practice, 'potions').power - skills.potions.base
     if ((area === 'glade' || area === 'fork') &&
         [hearts, gold, potions].every(n => Number.isInteger(n) && n >= 0) &&
         hearts > 0 && hearts <= 5 + bonus) {
-      return { area, hearts, gold, potions, skills: practice }
+      return { area, hearts, gold, potions, skills: practice, passenger: loadPassenger(passenger) }
     }
   } catch { /* Private browsing can disable storage. */ }
   return initial()
@@ -37,11 +40,21 @@ type Raptor = {
   stun: number
   push: Point
 }
-type Target = Point & { shop?: boolean; enemy?: Raptor }
+type Target = Point & { interact?: boolean; enemy?: Raptor }
 type Sprite = Phaser.GameObjects.Sprite
 
 class Clearing extends Phaser.Scene {
   private stats = load()
+  private story: Passenger = this.stats.passenger ?? {}
+  private shadows!: Shadows
+  private lines: Line[] = []
+  private sequence?: Sequence
+  private started = 0
+  private scout?: Point
+  private report?: Line[]
+  private visits = { bus: 0, door: 0, field: 0, rift: 0, truck: 0 }
+  private busHint = 0
+  private closeCallPending = false
   private gigi!: Sprite
   private background!: Phaser.GameObjects.Image
   private raptors: Raptor[] = []
@@ -67,11 +80,13 @@ class Clearing extends Phaser.Scene {
   preload() {
     this.load.image('glade', './riftwood.png')
     this.load.image('fork', './fork.png')
+    this.load.svg('moth', './moth.svg')
     this.load.image('actors', './actors.png')
   }
 
   create() {
     this.background = this.add.image(0, 0, 'glade').setOrigin(0)
+    this.shadows = new Shadows(this)
     this.ambient = this.add.graphics()
     // Each row uses the same foot baseline. Trim the transparent gutters between poses.
     const atlas = this.textures.get('actors')
@@ -106,6 +121,8 @@ class Clearing extends Phaser.Scene {
     }
     this.raptors = []
     this.bar.clear()
+    this.shadows.reset()
+    this.busHint = 0
     this.stats.area = area
     const glade = area === 'glade'
     this.background.setTexture(area).setDisplaySize(width, height)
@@ -121,6 +138,7 @@ class Clearing extends Phaser.Scene {
     ui('exit').classList.toggle('north', !glade)
     ui('exit').setAttribute('aria-label', glade ? 'Go south to Riftwood Fork' : 'Return north to Riftwood Glade')
     ui('interact').hidden = !glade
+    ui('action').hidden = true
     ui('note').hidden = true
     this.toastTime = 0
     if (glade && !travelling) this.gigi.setPosition(770, 637)
@@ -143,6 +161,7 @@ class Clearing extends Phaser.Scene {
     ui('bonus').setAttribute('aria-label', bonus + (bonus === 1 ? ' bonus heart' : ' bonus hearts'))
     ui('purse').setAttribute('aria-label', gold + ' gold')
     document.querySelector('.gold')!.textContent = String(gold)
+    ui('summon').hidden = ui('companion').hidden = !this.story.rescued
     ui('count').textContent = '×' + potions
     ui('stock').textContent = potions + ' in bag  •  ' + gold + ' gold left'
     const buy = ui('buy') as HTMLButtonElement
@@ -152,6 +171,7 @@ class Clearing extends Phaser.Scene {
   }
 
   private save() {
+    this.stats.passenger = Object.keys(this.story).length ? this.story : undefined
     try {
       if (this.stats.hearts) localStorage.setItem(saveKey, JSON.stringify(this.stats))
       else localStorage.removeItem(saveKey)
@@ -193,14 +213,20 @@ class Clearing extends Phaser.Scene {
   private get nearShop() { return this.stats.area === 'glade' && distance(this.gigi, door) < 148 }
   private get atRift() { return this.stats.area === 'glade' && distance(this.gigi, rift) < 80 }
 
+  private lockControls(locked: boolean) {
+    for (const id of ['world', 'exit', 'pause', 'sound', 'open-skills', 'cast', 'drink', 'interact', 'summon'])
+      ui(id).inert = locked
+  }
+
   private show(menu?: Menu) {
     this.menu = menu
     this.keys.clear()
     this.cancelTarget()
     ui('hint').hidden = true
     ui('note').hidden = true
+    ui('action').hidden = true
     ui('overlay').hidden = !menu
-    for (const id of ['world', 'exit', 'pause', 'sound', 'open-skills', 'cast', 'drink', 'interact']) ui(id).inert = !!menu
+    this.lockControls(!!menu)
     if (!menu) {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       return
@@ -210,22 +236,181 @@ class Clearing extends Phaser.Scene {
     }[menu]
     ui('skills').hidden = menu !== 'skills'
     if (menu === 'skills') this.showSkills()
+    if (menu === 'pause') ui('quest').querySelector('p')!.textContent = clue(this.story)
     if (menu === 'shop') {
+      ui('mum').querySelector('p')!.textContent = mum(this.story)
+      ui('brew').hidden = !(this.story.met && this.story.flower === 'picked')
       ui('healing').textContent = 'Restores ' + progress(this.stats.skills, 'potions').power + ' hearts'
     }
     ui('shop').hidden = menu !== 'shop'
     ui('help').hidden = menu !== 'pause'
     ui('message').hidden = menu !== 'defeat' && menu !== 'restart'
-    ui('message').textContent = menu === 'defeat' ? 'The raptor got you this time.' : 'Return to the Glade and reset your skills, hearts, gold and potions?'
+    ui('message').textContent = menu === 'defeat' ? 'The raptor got you this time.' : 'Return to the Glade and reset your mission, skills, hearts, gold and potions?'
     ui('resume').hidden = menu === 'defeat'
     ui('resume').textContent = menu === 'shop' ? 'Leave shop' : menu === 'restart' ? 'Cancel' : 'Resume'
     ui('restart').hidden = menu === 'shop' || menu === 'skills'
     ui('restart').textContent = menu === 'defeat' ? 'Try again' : 'Start over'
-    const focus = menu === 'shop' && this.stats.gold >= 5 ? 'buy' : menu === 'defeat' ? 'restart' : 'resume'
+    let focus = menu === 'defeat' ? 'restart' : 'resume'
+    if (menu === 'shop' && this.stats.gold >= 5) focus = 'buy'
+    if (menu === 'shop' && !ui('brew').hidden) focus = 'brew'
     ui(focus).focus({ preventScroll: true })
   }
 
+  private get atBus() { return this.stats.area === 'fork' && byBus(this.gigi) }
+
+  private get nearbyFlower() {
+    if (this.stats.area !== 'glade') return
+    return flowers.find(f => distance(this.gigi, f) < 125 &&
+      !(f === duskbell && (this.story.flower === 'picked' || this.story.dose || this.story.rescued)))
+  }
+
+  private updatePrompt() {
+    let label = ''
+    if (this.atBus) {
+      if (this.story.rescued) label = 'Scout the bus'
+      else if (!this.story.met) label = 'Cast Darkning'
+      else if (this.story.dose) label = aligned(this.gigi) ? 'Use Longshadow · 1 dose' : 'Line up with the step'
+      else label = 'Watch the passenger'
+    } else if (this.nearbyFlower) {
+      label = this.nearbyFlower === duskbell && this.story.flower === 'found' ? 'Pick duskbell' : 'Cast Darkning'
+    }
+    ui('action').hidden = !label || !!this.menu
+    const name = ui('action').querySelector('span')!
+    if (name.textContent !== label) name.textContent = label
+    ui('hint').hidden = !this.nearShop || !!this.menu
+  }
+
+  private reveal() {
+    this.shadows.flash(this.gigi, this.clock)
+    if (this.atBus && !this.story.met && !this.story.rescued) {
+      this.shadows.meet(this.clock)
+      this.story.met = true
+      this.save()
+      this.note('Gigi • Someone’s still on the bus…', 3.5)
+      this.busHint = this.clock + 4
+      return true
+    }
+    if (this.stats.area === 'glade' && !this.story.flower && !this.story.dose && !this.story.rescued &&
+        distance(this.gigi, duskbell) < 193) {
+      this.story.flower = 'found'
+      this.save()
+      this.note('Gigi • Something’s tugging at my cloak!', 3)
+      audio.tug()
+      return true
+    }
+    if (this.nearbyFlower && this.nearbyFlower !== duskbell && !this.toastTime)
+      this.note('Gigi • This shadow stays put.')
+    return this.atBus || !!this.nearbyFlower || this.atRift
+  }
+
+  private brew() {
+    if (this.menu !== 'shop' || !this.story.met || this.story.flower !== 'picked') return
+    this.story = { met: true, dose: true }
+    this.save()
+    this.show()
+    audio.heal()
+    this.talk([['Mum', 'Longshadow. One dose. Stand between the lamp and the bus step, then drink.']])
+  }
+
+  private talk(lines: Line[]) {
+    this.lines = [...lines]
+    this.keys.clear()
+    this.cancelTarget()
+    ui('hint').hidden = ui('action').hidden = ui('note').hidden = true
+    this.lockControls(true)
+    ui('conversation').hidden = false
+    this.nextLine()
+  }
+
+  private nextLine() {
+    const line = this.lines.shift()
+    if (!line) {
+      this.lockControls(false)
+      ui('conversation').hidden = true
+      ui('speech').blur()
+      return
+    }
+    const [speaker, words] = line
+    ui('speaker').textContent = speaker
+    ui('speaker-art').classList.toggle('gigi', speaker === 'Gigi')
+    ui('speaker-art').hidden = speaker === 'Mum'
+    ui('words').textContent = words
+    ui('speech').focus({ preventScroll: true })
+    if (speaker === 'Moth') audio.tug()
+  }
+
+  private cross() {
+    if (!this.atBus || !this.story.dose || !aligned(this.gigi)) return
+    this.startSequence('cross')
+  }
+
+  private startSequence(type: Sequence) {
+    this.sequence = type
+    this.started = this.clock
+    this.keys.clear()
+    this.cancelTarget()
+    ui('note').hidden = ui('action').hidden = ui('hint').hidden = true
+    audio.summon()
+  }
+
+  private summon() {
+    if (!this.story.rescued || this.menu || this.sequence) return
+    this.reveal()
+    const glade = this.stats.area === 'glade'
+    const place = this.atBus ? 'bus' : glade && this.nearShop ? 'door'
+      : glade && distance(this.gigi, rift) < 280 ? 'rift'
+      : glade && distance(this.gigi, truck) < 340 ? 'truck' : 'field'
+    const spots = {
+      bus: { x: 438, y: 115 }, door: { x: 379, y: 330 }, rift,
+      truck: { x: 222, y: 788 }, field: { x: this.gigi.x-76, y: this.gigi.y-95 },
+    }
+    this.scout = spots[place]
+    this.startSequence('scout')
+    if (place === 'bus' && !this.story.read) this.report = warning
+    else if (place === 'door' && !this.story.cat) this.report = windowSeat
+    else {
+      const remarks = observations[place]
+      this.report = [['Moth', remarks[this.visits[place]++ % remarks.length]]]
+    }
+  }
+
+  private finishSequence() {
+    if (this.sequence === 'cross') {
+      this.story = { rescued: true }
+      this.practice('potions')
+      this.refresh()
+    }
+    this.sequence = undefined
+    this.scout = undefined
+    if (this.report === warning) this.story.read = true
+    if (this.report === windowSeat) this.story.cat = true
+    this.save()
+    this.talk(this.report ?? reunion)
+    this.report = undefined
+  }
+
   private interact() {
+    if (this.sequence) return
+    if (this.atBus) {
+      if (this.story.rescued) return this.summon()
+      if (!this.story.met) return this.cast()
+      if (this.story.dose) {
+        if (aligned(this.gigi)) return this.cross()
+        this.target = crossing
+        return
+      }
+      this.note('Gigi • My shadow’s too short. Maybe Mum can help.', 4)
+      return
+    }
+    if (this.nearbyFlower) {
+      if (this.nearbyFlower !== duskbell || this.story.flower !== 'found') return this.cast()
+      this.story.flower = 'picked'
+      this.shadows.pick(this.gigi, this.clock)
+      this.save()
+      audio.tug()
+      this.note(this.story.met ? 'Duskbell • Bring it to Mum.' : 'Duskbell • I’d better keep this.', 3)
+      return
+    }
     if (this.stats.area !== 'glade') return this.note('The shop is north in Riftwood Glade')
     if (this.atRift) return this.note('You need to learn Rift Walking to travel through the rift.', 4)
     if (this.nearShop) {
@@ -235,8 +420,10 @@ class Clearing extends Phaser.Scene {
   }
 
   private drink() {
+    if (this.sequence) return
     if (!this.stats.potions) return this.note('Out of potions • Visit the shop')
     if (this.stats.hearts >= 5) return this.note('Hearts already full')
+    if (this.story.rescued && !this.story.pale && this.stats.hearts <= 2) this.closeCallPending = true
     this.stats.potions--
     // Only the skill bonus can overflow the five normal hearts.
     const healing = this.practice('potions')
@@ -254,6 +441,13 @@ class Clearing extends Phaser.Scene {
       if (key.startsWith('Arrow') || key === 'Space') event.preventDefault()
       if (event.repeat) return
       audio.unlock()
+      if (!ui('conversation').hidden) {
+        if (key === 'KeyE' || key === 'Space' || key === 'Enter' || key === 'Escape') {
+          event.preventDefault()
+          this.nextLine()
+        }
+        return
+      }
       if (key === 'Escape' || key === 'KeyP') {
         if (this.menu !== 'defeat') this.show(this.menu === 'restart' ? 'pause' : this.menu ? undefined : 'pause')
         return
@@ -263,10 +457,15 @@ class Clearing extends Phaser.Scene {
         return
       }
       if (this.menu) {
-        if (key === 'KeyE' && this.menu === 'shop') this.show()
+        if (key === 'KeyE' && this.menu === 'shop') {
+          if (ui('brew').hidden) this.show()
+          else this.brew()
+        }
         return
       }
+      if (this.sequence) return
       this.keys.add(key)
+      if (key === 'KeyR') this.summon()
       if (key === 'KeyE') this.interact()
       if (key === 'KeyQ') this.drink()
       if (key === 'Space') this.cast()
@@ -274,9 +473,13 @@ class Clearing extends Phaser.Scene {
     window.addEventListener('keyup', event => this.keys.delete(event.code))
     window.addEventListener('blur', () => {
       this.keys.clear()
-      if (!this.menu && this.raptors.some(r => r.chasing)) this.show('pause')
+      if (ui('conversation').hidden && !this.menu && this.raptors.some(r => r.chasing)) this.show('pause')
     })
     window.addEventListener('pointerdown', () => audio.unlock())
+    ui('speech').onclick = () => this.nextLine()
+    ui('brew').onclick = () => this.brew()
+    ui('action').onclick = () => this.interact()
+    ui('summon').onclick = () => this.summon()
     ui('open-skills').onclick = () => this.show('skills')
     ui('pause').onclick = () => this.show('pause')
     ui('sound').onclick = () => {
@@ -289,6 +492,12 @@ class Clearing extends Phaser.Scene {
     ui('restart').onclick = () => {
       if (this.menu === 'pause') return this.show('restart')
       this.stats = initial()
+      this.story = {}
+      this.sequence = undefined
+      this.report = undefined
+      this.scout = undefined
+      this.closeCallPending = false
+      this.visits = { bus: 0, door: 0, field: 0, rift: 0, truck: 0 }
       this.levelTime = 0
       ui('level-up').hidden = true
       this.enter('glade')
@@ -307,17 +516,25 @@ class Clearing extends Phaser.Scene {
     ui('cast').onclick = () => this.cast()
     ui('exit').onclick = () => {
       this.cancelTarget()
-      this.target = exits[this.stats.area]
+      if (!this.sequence) this.target = exits[this.stats.area]
     }
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.menu) return
+      if (this.menu || this.sequence || !ui('conversation').hidden) return
       const { x, y } = pointer
       this.cancelTarget()
       const area = this.stats.area
       const enemy = this.closest({ x, y: y + 62 }, 102)
-      if (area === 'glade' && x > 250 && x < 694 && y > 110 && y < 438) {
+      const flower = flowers.find(f => distance(f, { x, y: y+25 }) < 58 &&
+        !(f === duskbell && (this.story.flower === 'picked' || this.story.dose || this.story.rescued)))
+      if (area === 'fork' && x >= 123 && x <= 540 && y > 85 && y < 267) {
+        if (this.atBus && !this.story.dose) this.interact()
+        else this.target = crossing
+      } else if (area === 'glade' && flower) {
+        if (this.nearbyFlower === flower) this.interact()
+        else this.target = { x: flower.x+72, y: flower.y, interact: true }
+      } else if (area === 'glade' && x > 250 && x < 694 && y > 110 && y < 438) {
         if (this.nearShop) this.interact()
-        else this.target = { ...door, shop: true }
+        else this.target = { ...door, interact: true }
       } else if (enemy) {
         if (distance(this.gigi, enemy.sprite) <= reach) this.cast(enemy)
         else this.target = { x, y, enemy }
@@ -361,9 +578,9 @@ class Clearing extends Phaser.Scene {
         return
       }
       if (d < 4) {
-        const shop = this.target.shop
+        const interact = this.target.interact
         this.cancelTarget()
-        if (shop) this.interact()
+        if (interact) this.interact()
         return
       }
       dx = target.x - this.gigi.x
@@ -431,7 +648,8 @@ class Clearing extends Phaser.Scene {
   }
 
   private cast(hit = this.closest(this.gigi, reach)) {
-    if (this.cooldown || this.menu) return
+    if (this.cooldown || this.menu || this.sequence) return
+    const found = this.reveal()
     this.cooldown = .52
     audio.bolt()
     const dir = hit ? direction(this.gigi, hit.sprite) : this.facing
@@ -441,7 +659,7 @@ class Clearing extends Phaser.Scene {
       ? { x: hit.sprite.x, y: hit.sprite.y - 58 }
       : { x: this.gigi.x + dir.x * reach, y: this.gigi.y - 43 + dir.y * reach })
     if (!hit) {
-      if (this.raptors.length && !this.toastTime) this.note('Move closer to the raptor', 1)
+      if (!found && this.raptors.length && !this.toastTime) this.note('Move closer to the raptor', 1)
       return
     }
     hit.health -= this.practice('darkning')
@@ -469,7 +687,7 @@ class Clearing extends Phaser.Scene {
     const foe = r.sprite
     const d = distance(foe, this.gigi)
     if (d < 312) r.chasing = true
-    if (d > 480 || this.nearShop) r.chasing = false
+    if (d > 480 || this.nearShop || this.atBus) r.chasing = false
     const phase = this.clock * .76 + (r.id === 'east' ? Math.PI : 0)
     const home = { x: r.home.x + 52 * Math.sin(phase), y: r.home.y + 17 * Math.sin(phase * 2) }
     const dest = r.chasing ? this.gigi : home
@@ -538,7 +756,7 @@ class Clearing extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    if (this.menu) return
+    if (this.menu || !ui('conversation').hidden) return
     const dt = Math.min(delta / 1000, .05)
     this.clock += dt
     this.invulnerable = Math.max(0, this.invulnerable - dt)
@@ -547,8 +765,14 @@ class Clearing extends Phaser.Scene {
     if (!this.toastTime) ui('note').hidden = true
     this.levelTime = Math.max(0, this.levelTime - dt)
     if (!this.levelTime) ui('level-up').hidden = true
+    if (this.sequence) {
+      const elapsed = this.clock - this.started
+      this.shadows.draw(this.stats.area, this.gigi, this.clock, this.story, this.sequence, elapsed, this.scout)
+      if (elapsed >= 2.3) this.finishSequence()
+      return
+    }
     this.move(dt)
-    if (this.menu) return
+    if (this.menu || this.sequence) return
     this.bar.clear()
     for (const r of this.raptors) this.enemy(r, dt)
     this.gigi.setDepth(this.gigi.y)
@@ -556,7 +780,18 @@ class Clearing extends Phaser.Scene {
     if (this.invulnerable && Math.floor(this.invulnerable * 9) % 2) this.gigi.setTint(0xff718f)
     else this.gigi.clearTint()
     ui('cast').classList.toggle('cooling', this.cooldown > 0)
-    ui('hint').hidden = !this.nearShop || !!this.menu
+    this.shadows.draw(this.stats.area, this.gigi, this.clock, this.story)
+    this.updatePrompt()
+    if (this.busHint && this.clock > this.busHint) {
+      this.busHint = 0
+      if (this.atBus && !this.story.dose && !this.story.rescued) this.note('Gigi • Hang on. Mum can make things grow.', 4)
+    }
+    if (!this.menu && this.closeCallPending && !this.raptors.some(r => r.chasing)) {
+      this.closeCallPending = false
+      this.story.pale = true
+      this.save()
+      this.talk(closeCall)
+    }
     this.sparkle(this.clock)
   }
 }
