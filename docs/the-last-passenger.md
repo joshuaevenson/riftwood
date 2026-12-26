@@ -1,100 +1,150 @@
 # The Last Passenger
 
-*First mission proposal · Riftwood Glade and Riftwood Fork*
+**Opening storyboard · proposed revision**
 
-> **Mum** — The school bus down at the Fork has its lights on again.
+Riftwood Glade → Home → Riftwood Fork → Home → Glade → Home → Fork
+
+Gigi uses magic to kill a dinosaur. By the end of the same afternoon she’s using it to help a ghost cross six inches of sunlight.
+
+The stills below show the existing shadow effects. The staging, home interior and dialogue describe the next version. [The playable build](../AGENTS.md#current-playable-version) still opens the shop at the cottage door.
+
+## 1 · Something in the grass
+
+**Wide shot, Glade.** Gigi faces the path. A raptor lifts its head, turns and starts coming straight for her. Give her time to move before the first bite. When it comes within reach, the Darkning slot pulses and a bolt jumps from her hand. As she moves, she leaves a streak of shadow. The violet flowers throw long shadows of their own. One reaches back. Let it catch her cloak if she’s close enough.
+
+On the last hit, coins fly to the purse. **+10 gold**. Let the grass go quiet. Leave the cottage, rift and south path open.
+
+The player has seen where the bolt came from and what the kill paid. They can find the hits they earned in Skills later. No tutorial interrupts the fight.
+
+**Optional detour.** Approach the rift. A small box beside the tear reads *Gigi · I’ll need to learn Rift Walking to get through here.* Step away and it fades. Cast here and an eye looks back.
+
+## 2 · Someone left the light on
+
+**Enter the cottage.** The door opens into one walkable room. Warm lamplight falls across Mum’s apothecary bench. Beyond a curtain is Gigi’s bedroom, all black lace, violet candles and a little iron bed with red ribbons tied to the posts. The same ribbons are in her hair. When she walks past, her shadow climbs into bed and pulls the quilt up to its chin.
+
+On the first visit a box opens beside Mum. The player advances each line.
+
+> **Mum** — Welcome home, love. Can you see the lights through that window?
 >
-> **Gigi** — Again?
+> **Gigi** — The school bus?
 >
-> **Mum** — They went out the year I was your age.
+> **Mum** — They went out the year I was your age. Will you go south to the Fork and see if anyone’s still aboard?
 
-The player should be able to work out what Moth needs before anyone says it aloud. Let them try to help him with the shadow they already have.
+**Pause now says** *Check the school bus at the Fork, south of home.* Going straight back out is fine. Talking to Mum at the bench also offers **Brew Healing · 10 gold**. One raptor pays for one bottle. Spending every coin is safe.
 
-## The last seat
+## 3 · Did you see that?
 
-At the Fork, a small pair of eyes follows Gigi from window to window in the rusted bus. A strip of warm light spills across the ground in front of the open door.
+**Wide shot, Fork.** A raptor closes in on either branch. Each bolt lights the bus windows across the clearing. Children fill the seats. There’s a face drawn on the glass. A small winged shape moves against the light.
 
-Cast Darkning. For a moment the windows are clean, the seats are full of children and someone has drawn a face in the condensation. As the passengers fade, two little white eyes stay behind in the black patch under the last seat.
+![Children in the windows and Moth at the step](stills/windows.jpg)
 
-Moth flits through the joined shadows under the seats. At the bright step he stops so abruptly that his wings tumble over his head. A leaf drifts across the light. He rides its shadow a little way out, then darts back before the leaf blows away. Repeat this small scene whenever Gigi waits by the bus.
+Hold the last flash long enough to look up from the gold popup. The children fade. Two eyes follow Gigi from window to window. The headlights stay on. No conversation starts mid-fight.
 
-**The first experiment.** A surviving lamp on the path casts Gigi’s shadow toward the step when she stands between them. Moth comes to meet its tip. Even at the closest walkable point, a narrow strip of light separates them. When Gigi moves sideways, he follows her along the edge.
+*I saw a bus full of children. What’s still watching me?*
 
-> **Gigi** — Hang on. Mum can make things grow.
+## 4 · The last few inches
 
-Let the player discover the bus before speaking to Mum, too. Seeing Moth try to cross is enough to unlock the conversation at home.
+**Close to the step.** It’s safe here. The same violet flicker Gigi saw on her spell slot runs along the sill. Cast again, even into empty air. On touch, tapping the eyes walks Gigi to the step. When she’s close enough, pulse the spell icon and its Space key together. This time the little shape comes out from under the seats.
 
-## A flower that holds on
+![Moth riding the shadow beneath a drifting leaf](stills/ride.jpg)
 
-> **Mum** — I can make you a bottle of Longshadow. Find me a duskbell. The trick is getting it to let go of you.
+He stops at the bright step. A leaf drifts by. He rides its shadow, then scrambles back. Let this loop while the player watches. When Gigi shifts sideways he follows the tip of her shadow. A thin stripe of light always separates them.
 
-Three small clumps of similar flowers grow in the Glade. In a flash of magic, all three cast long, inky shadows. As Gigi walks away, two shadows stay where they fell. The third catches the hem of her cloak and stretches like taffy. That’s the duskbell.
+> **Gigi** — Wait. You can stand on a shadow?
+>
+> **Gigi** — Here, try mine.
+>
+> *He leans out. The gap is just too wide.*
+>
+> **Gigi** — Stay there. I’ll ask Mum how to make it longer.
 
-Pick it with Interact or a tap. The flower squeaks. Its shadow snaps back. Bring it to Mum, who brews one dose for free. Keep the usual healing potion available throughout.
+**Pause now says** *Ask Mum how to stretch your shadow.* The player has a reason to go home.
 
-The flash reveals the shadow. Give the player time to walk and notice the tug. Once identified, the flower keeps a small dark curl around its stem so the player can pick it at leisure. If Gigi finds it early, let her bring it straight to Mum.
+## 5 · Bring me the part that moves
 
-## Across the light
+**Back at the bench.** Mum sets out an empty bottle.
 
-Back at the Fork, let the player move Gigi around the pool of lamplight. Her ordinary shadow shows the direction. Moth leans out when it points his way. A faint extension shows where the tip would reach.
+> **Mum** — Longshadow should do it. Will you gather a duskbell for me?
+>
+> **Mum** — I need its essence, love. You’ll have to see its shadow to catch that.
+>
+> **Gigi** — How will I know which one?
+>
+> **Mum** — Walk away. See which one comes with you.
 
-Offer **Use Longshadow · 1 dose** when the extension touches the step. Make the alignment generous. A tap on the step can walk Gigi into place. Drinking is a separate, deliberate action. The first bottle stays sealed until the crossing can succeed.
+**Pause now says** *Bring Mum the essence of a duskbell from the Glade.*
 
-The shadow stretches. Moth races down it, disappears under Gigi’s boots, then peeks out of the silhouette of one of her pigtails.
+**Outside.** Three violet clumps. A flash. Two shadows stay put. One catches the hem of Gigi’s cloak and stretches as she walks.
 
-> **Moth** — You came back!
+![The duskbell’s shadow pulls taut behind Gigi](stills/hem.jpg)
+
+Picking the duskbell makes it squeak. Its shadow snaps loose and winds around Gigi’s wrist. It stays there on the short walk home. At the bench it unwinds into Mum’s bottle. **One free dose of Longshadow.** Essence is the part of the flower we saw move. There’s no second ingredient to collect.
+
+> **Mum** — Stand between the lamp and the bus, love. When your shadow points at the step, drink.
+
+## 6 · Hello, Gigi
+
+**At the lamp.** Line up the tip of Gigi’s shadow with the step. The tip glows when it will reach. Tapping the step lines her up. Only drinking spends the dose, and it stays sealed until the crossing will work.
+
+![Moth halfway along Gigi’s extended shadow](stills/bridge.jpg)
+
+Moth runs down her shadow, vanishes under her boots and peeks out beside a pigtail. The headlights go out. Hold for a beat.
+
+> **Moth** — Hello, Gigi.
+>
+> **Gigi** — How do you know my name?
+>
+> **Moth** — I don’t know. I knew your footsteps first.
 >
 > **Gigi** — Have we met?
 >
 > **Moth** — You were taller.
 >
-> **Gigi** — Where was this?
+> **Gigi** — What do I call you?
+>
+> **Moth** — Moth.
+>
+> **Gigi** — Is that your real name?
 >
 > **Moth** — I was hoping you’d know.
 
-The headlights go out. The shadow shrinks. Moth stays.
+Close the conversation. **Learned Summon** appears with the moth icon in the skill popup. A folded slip glints behind the windshield. A thread of shadow reaches from Gigi’s boots toward the glass. The selector on the spell slot pulses.
 
-## The first Summon
+## 7 · A job only Moth can do
 
-Gigi learns **Summon**. Give the player a reason to cast it right there. A folded slip of paper is visible through the locked windshield. When summoned, Moth slips along the dark rim of the glass, disappears behind the dashboard and reads it aloud.
+**Pause now says** *Send Moth behind the windshield at the Fork.*
+
+**First Summon at the bus.** Moth slips behind the dashboard.
 
 > **Moth** — “In case of a rift, keep the children seated.”
 >
 > **Gigi** — Mum says nobody knew what a rift was back then.
-
-Leave the date on the slip unreadable. Someone might have known what was coming. Gigi might also be seeing the bus on a different day than she thinks.
-
-Moth can reach places Gigi can’t and report what he sees. He can be wrong about what it means. Give him specific observations, like “There’s a light under that door,” and let the player decide what to try. Higher Summon levels can introduce stronger creatures later.
-
-## What Moth remembers
-
-Moth is someone’s ghost. He can’t remember his own name, who he was in life or how he knew Gigi. He knows the sound of her footsteps. Hearing them outside the bus made him so happy he forgot, for a moment, how much he’d forgotten.
-
-He’s seen people die. Sometimes a little of that sadness slips out while he’s trying to be helpful. He takes death for granted and still finds ordinary things about being alive quite wonderful. Play his oddest lines straight. Give Gigi room to be funny, too.
-
-Keep “You were taller” unexplained. Leave open who he was, how he died and whether he ever rode this bus. His memory comes back in scraps. When Gigi sends him to scout, she can count on him to describe what’s in front of him.
-
-### Optional moments after the rescue
-
-**On the walk home**
-
-> **Gigi** — What should I call you?
 >
-> **Moth** — Could you try a few? I’ll see if I turn around.
->
-> **Gigi** — Moth?
->
-> *He turns around.*
+> **Moth** — There’s a date. Somebody scratched it out.
 
-**At the apothecary window**
+The rescue is complete. The bus has given us a bigger question. **Who knew enough to write that warning?** Leave room for the possibility that Gigi saw another day entirely. The True World can show her things hidden, past or still to come.
 
-> **Moth** — I miss having a lap.
+**Back home, if the player visits.** Mum sets out a third cup.
+
+> **Gigi** — There was one passenger left.
+>
+> **Mum** — Does your friend take sugar?
+
+Let this be the whole welcome. No new errand.
+
+**From now on**, an unread clue takes priority when Moth scouts. Otherwise he reports something nearby or offers a stray thought. Let the player choose when to hear from him. Keep the occasional quiet exchange after a close call.
+
+> **By the truck** — There are keys in there. And a skeleton. The skeleton has the keys.
+>
+> **At the window** — I miss having a lap.
 >
 > **Gigi** — A lap?
 >
 > **Moth** — I think there was a cat.
+>
+> **In the grass** — I used to hold my breath past graveyards. I’m very good at it now.
 
-**When Gigi stops to drink a healing potion**
+When Gigi heals after a close call, wait until she’s safe. Use this once.
 
 > **Moth** — Oh, good. Your cheeks are pink again.
 >
@@ -102,15 +152,24 @@ Keep “You were taller” unexplained. Leave open who he was, how he died and w
 >
 > **Moth** — Last time I saw somebody go that pale, we all got dressed up.
 
-Use these sparingly. Let most walks be quiet. Save the potion exchange for a safe moment after a close call.
+Moth is someone’s ghost. He can tell us what he sees. He can’t tell us who he was, how he died or why he knows Gigi.
 
-## Rules to carry forward
+## If the player takes another path
 
-- **Spells reward curiosity.** Let any cast reveal nearby clues, even when Darkning misses or the last raptor is gone. Keep combat practice tied to hits. Give discoveries priority over the out-of-range message. Repeated casts refresh a glimpse without stacking flashes.
-- **Potions make a commitment.** One dose of Longshadow creates one crossing. Show the destination and cost before spending it. Later, a single bottle might let Moth reach either a locked room or a high window. Let the player return with another dose. Keep a reliable way to brew more before introducing that choice.
-- **Both puzzles speak the same language.** The player watches a creature follow a moving shadow, finds a plant whose shadow follows them, then uses their own shadow to take the creature home. Make this legible in silhouette and without sound.
-- **Keep the first build small.** Use the current two backgrounds, the existing cast and interact controls, a contextual potion action and one Summon control. Use short scripted movements at each landmark. Save discoveries and the rescue for the run so revisiting the Fork can bring back the raptors without stranding Moth again.
+| What happens | How the story holds together |
+| --- | --- |
+| Gigi skips home or avoids both raptors. | The headlights and eyes still invite a closer look. Any cast can reveal the passengers. A close first cast shows the children before the leaf. Mum responds to what Gigi already knows. |
+| Gigi misses the flash while fighting. | Casting again repeats it, even in an empty clearing. If a fight ends beside the bus, let the player watch the leaf once safe. Never require another kill. |
+| Gigi finds the duskbell early. | Keep the tether visible after the flash. If picked, the shadow travels with her. Once she’s met the passenger, Mum can brew immediately. |
+| Gigi leaves before reading the slip. | Keep the glint and a hint in Pause. The next Summon **at the bus** gets the warning. Moth can still joke elsewhere. |
+| The player returns after a break. | Keep discoveries, rescue and equipped choices for the run. Replay the meeting at the player’s pace. Use **Moth** as his name after the rescue. |
 
-## First playtest
+## Controls and playtest
 
-Watch someone approach the bus without explaining the puzzle. Do they move Gigi to try to touch Moth with her shadow? If they do, the most important part works. If they don’t, adjust the light, the leaf and Moth’s reaction before adding dialogue.
+With **Darkning** equipped, Gigi fires automatically at a raptor in range. **Space** or a tap still casts freely for investigation. Keep a raptor tap for choosing a target. Only hits earn practice. With **Summon** equipped, Gigi calls Moth on request. **1** cycles spells, **2** cycles potions, **Q** drinks. Keep the touch selectors and one visible slot of each kind. Switching never spends a dose.
+
+**Repeatable clues.** Casts reveal the True World even when they miss. Refresh a glimpse on repeated casts. Let a discovery take priority over “Move closer to the raptor.” A shadow that holds on can carry something home.
+
+**Later**, Mum can brew other potions and stronger summons can join Moth. Before another puzzle costs Longshadow, give Gigi a reliable way to brew more.
+
+**First playtest.** Watch a new player without explaining the shadows. After the fight, do they know how to make the windows light up again? Do they move closer on their own? When Mum asks for essence, do they try to make the flowers cast shadows? If they get stuck, first check whether they noticed Gigi’s spell slot lighting up in the fight and the matching flicker at the bus.
