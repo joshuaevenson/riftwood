@@ -20,6 +20,10 @@ This guide applies to the whole repository. The two playable screens are **Riftw
 - Moth is the ghost of someone who has forgotten who he was. He recognizes Gigi but can’t place her. He’s seen death before, and his matter-of-fact remarks can be funny or unexpectedly sad. Leave his identity open.
 - **Summon** is Gigi’s second spell. The first mission unlocks Moth, who scouts and shares information. Use Moth’s name after the rescue. Keep narration separate from speaker names. Higher levels and more powerful creatures are future work.
 
+### Next storyboard
+
+[The Last Passenger](docs/the-last-passenger.md) describes the proposed opening. Let combat reveal clues automatically. Save the leaf trick for a closer cast. Gigi enters her home to see Mum and her gothic bedroom. Mum asks for duskbell essence without naming the spell. Moth knows Gigi’s name and introduces himself. Announce Summon separately from dialogue. Keep the player in control of reading, scouting and spending potions.
+
 ## Current playable version
 
 The Glade has an apothecary in the upper left, a glowing rift in the upper right and one roaming raptor. The rift tells Gigi she needs to learn **Rift Walking** before she can travel through it. The ley lines are scenery for now. Follow the path south to the Fork, a semi-open field with one raptor on each branch. The left and right paths end at the screen edges. Head north to return to the Glade. Approaching a raptor starts a chase. The shop entrance and the investigation area by the bus are safe.
