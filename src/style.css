@@ -37,7 +37,7 @@ button:disabled { opacity: .57; cursor: default }
   text-shadow: 0 .15cqw #0c081a;
 }
 header { position: absolute; inset: 1.7cqw 1.9cqw auto; display: flex; align-items: start; justify-content: space-between; pointer-events: none }
-.tools, #player, #purse, #hearts, footer, #move, h1 { display: flex; align-items: center }
+.tools, #player, #purse, #hearts, footer, .slot, h1 { display: flex; align-items: center }
 #player { gap: .9cqw; padding: .48cqw 1cqw .48cqw .48cqw }
 .portrait {
   width: 4.75cqw; height: 4.75cqw;
@@ -80,6 +80,21 @@ kbd {
   background: #37324c; color: #fff5db; border: .12cqw solid #9a8593; border-radius: .27cqw;
   box-shadow: 0 .14cqw #0c081a, inset 0 -.19cqw #1e172c;
 }
+.slot button { gap: .5em; height: 100% }
+.slot:has(.choose:not([hidden])) { padding-right: .25em }
+.choose { width: 1.85em; border-radius: .2em; background: #413450 }
+.choose::before {
+  content: ''; width: .72em; height: .45em; background: #ffda82;
+  clip-path: polygon(0 100%, 0 67%, 17% 67%, 17% 33%, 33% 33%, 33% 0, 67% 0, 67% 33%, 83% 33%, 83% 67%, 100% 67%, 100% 100%);
+}
+#drink.longshadow svg, #equip-longshadow svg { filter: hue-rotate(-85deg) drop-shadow(0 2px #100c20) }
+#picker button {
+  padding: .65em .85em; justify-content: start; background: #140f24;
+  border: .1em solid #544058; border-radius: .25em;
+}
+#picker button[aria-pressed="true"] { border-color: #e3bb74; background: #3b2c52 }
+#picker button[aria-pressed="true"]::after { content: 'Equipped'; font-size: .75em; color: #ffda82; margin-left: auto }
+#picker button:focus-visible { outline: 2px solid #fff0cb }
 #count { color: #ffd58e; font-weight: 700 }
 #cast.cooling img { filter: grayscale(1); opacity: .6 }
 #exit {
@@ -136,8 +151,7 @@ section:has(#skills:not([hidden])) { width: 26em; max-width: 92%; padding: 1.15e
 .skill progress::-moz-progress-bar { background: var(--accent); box-shadow: inset 0 .15em #ffffff45 }
 #skills > p { font-size: .85em; margin: 1em 0 }
 @media (pointer: coarse), (max-width: 700px) {
-  #move, kbd { display: none }
-  #cast { border: 0 }
+  kbd { display: none }
   footer, #hint, #note, #level-up { font-size: 2.25cqw }
   footer > * { height: 3.7cqw }
   .tools button { width: 5cqw }
@@ -152,7 +166,9 @@ section:has(#skills:not([hidden])) { width: 26em; max-width: 92%; padding: 1.15e
   #exit.north { top: 0 }
   #exit svg { width: 5.5cqw }
   footer { bottom: -15cqw; font-size: 3.8cqw; padding: 1.5cqw 0 }
-  footer > * { height: 7cqw; padding: 0 1.6cqw }
+  footer > * { height: 8cqw; padding: 0 1.6cqw }
+  .slot button { gap: .3em }
+  .choose { width: 2.3em }
   header { top: -15cqw }
   header, .tools { align-items: center }
   .tools .frame { height: 9cqw; font-size: 4cqw }
@@ -171,4 +187,76 @@ section:has(#skills:not([hidden])) { width: 26em; max-width: 92%; padding: 1.15e
   section button { padding: 1.8cqw }
   h2 { font-size: 4.8cqw }
   #overlay { inset: -17cqw 0 }
+}
+
+#action {
+  position: absolute; left: 50%; translate: -50% 0; bottom: 7.5cqw; gap: .7em;
+  padding: .4em .8em; font-size: 1.58cqw; white-space: nowrap;
+  --edge: #d3a5ff; color: #f5dcff;
+}
+#action:not([hidden]) ~ #note { bottom: 12.5cqw }
+#companion { color: #e2c0ff }
+#quest, #mum {
+  font-size: .95em; padding: .55em .9em; margin-bottom: .8em;
+  border-left: .18em solid #bb8be8; background: #201733; text-align: left;
+}
+#quest > div { display: flex; align-items: center; justify-content: space-between }
+#replay { width: auto; margin: 0; padding: .1em .45em; font-size: .9em; color: #ffda82; background: #403050 }
+#quest strong, #mum strong { color: #e0baff }
+#quest p, #mum p { margin: .2em 0 0; color: #fff0cb }
+#overlay section:has(#shop:not([hidden])), #overlay section:has(#help:not([hidden])) {
+  width: min(25em,92%); max-height: 96%; overflow-y: auto; touch-action: pan-y;
+  padding: 1em; line-height: 1.2;
+}
+#overlay section:has(#shop:not([hidden])) h2 { margin-bottom: .4em }
+#conversation {
+  position: absolute; inset: 0; display: grid; justify-items: center;
+  align-items: end; background: linear-gradient(transparent 58%, #080616de);
+}
+#speech {
+  width: min(36em,92%); min-height: 6.1em; margin-bottom: 2.6cqw;
+  font-size: 1.85cqw; line-height: 1.25; gap: 1em; padding: .78em 1em;
+  text-align: left; justify-content: start; --edge: #d4a4ff;
+  background: linear-gradient(#282340,#130e24);
+}
+#speaker-art {
+  width: 4em; height: 4em; flex-shrink: 0; border: .1em solid #a273bb;
+  background: url('/moth.svg') center / 90% auto no-repeat, radial-gradient(#8547ad,#21133c);
+}
+#speaker-art.gigi { background: url('/actors.png') 6.15% 1% / 626% no-repeat, radial-gradient(#b671dd, #482665) }
+#speaker { display: block; color: #f1bfff; margin-bottom: .18em; font-size: 1.13em }
+#advance { margin-left: auto; color: #ffda82; white-space: nowrap; font-size: .75em }
+#speech:hover { color: #fff0cb }
+@media (pointer: coarse), (max-width: 700px) {
+  #action, #speech { font-size: 2.4cqw }
+  #action:not([hidden]) ~ #note { bottom: 14cqw }
+}
+@media (max-aspect-ratio: 1/1) {
+  #action { bottom: 1cqw; font-size: 3.85cqw; padding: .65em 1em }
+  #exit:not(.north) ~ #action { bottom: 11cqw }
+  #exit:not(.north) ~ #action:not([hidden]) ~ #note { bottom: 23cqw }
+  #note { width: max-content; max-width: 92% }
+  #conversation { inset: -16cqw 0 }
+  #speech { font-size: 4.1cqw; gap: .7em }
+  #speaker-art { width: 3em; height: 3em }
+}
+
+/* Keep the bus windows, south exit and characters visible during story beats. */
+@media (aspect-ratio > 1/1) {
+  #screen:has(#exit.north) #player { margin-top: -.9cqw; padding: .26cqw .7cqw .26cqw .26cqw }
+  #screen:has(#exit.north) .portrait { width: 3.55cqw; height: 3.55cqw }
+  #screen:has(#exit.north) .status { display: flex; align-items: center; gap: .65cqw; font-size: 1.65cqw }
+  #exit:not(.north) ~ #action { left: 26%; bottom: 7.4cqw }
+}
+#screen:has(#conversation:not([hidden])) footer { visibility: hidden }
+#speech:focus-visible { outline-color: #ffd786 }
+#exit:focus:not(:focus-visible), #speech:focus:not(:focus-visible) { outline: none }
+@media (aspect-ratio > 1/1) and (pointer: coarse), (aspect-ratio > 1/1) and (max-width: 700px) {
+  #overlay section:has(#help:not([hidden])), #overlay section:has(#shop:not([hidden])) {
+    width: 61cqw; font-size: 2.1cqw; padding: .75em;
+  }
+  #overlay section:has(#skills:not([hidden])) { font-size: 2.05cqw; padding: .8em }
+  #help > p { margin: .4em 0 }
+  #overlay h2, #quest, #mum { margin-bottom: .4em }
+  #skills > p { margin: .55em 0 }
 }
