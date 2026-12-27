@@ -25,6 +25,7 @@ export function aligned(p: Point) {
 export type Passenger = {
   spell?: 'summon'
   potion?: 'longshadow'
+  visit?: 'sent' | 'essence' | 'returned'
   met?: boolean
   flower?: 'found' | 'picked'
   dose?: boolean
@@ -38,6 +39,7 @@ export function loadPassenger(data?: Passenger): Passenger | undefined {
   if (data?.rescued === true) {
     return {
       rescued: true,
+      visit: data.visit === 'returned' ? 'returned' : undefined,
       spell: data.spell === 'summon' ? 'summon' : undefined,
       read: data.read === true,
       cat: data.cat === true,
@@ -47,49 +49,83 @@ export function loadPassenger(data?: Passenger): Passenger | undefined {
   if (data?.dose === true) return { met: true, dose: true, potion: data.potion === 'longshadow' ? 'longshadow' : undefined }
   const met = data?.met === true
   const flower = data?.flower === 'found' || data?.flower === 'picked' ? data.flower : undefined
-  return met || flower ? { met, flower } : undefined
+  const visit = met ? (data?.visit === 'essence' ? 'essence' : undefined)
+    : data?.visit === 'sent' ? 'sent' : undefined
+  return met || flower || visit ? { met, flower, visit } : undefined
 }
 
 export function clue(story: Passenger) {
   if (story.read) return 'Who wrote the warning on the bus? Call Moth near old things to hear what he remembers.'
   if (story.rescued) return 'Something’s tucked behind the bus windshield. Cast Summon by the bus.'
   if (story.dose) return 'Longshadow ×1 • Stand between the lamp and the bus step at the Fork.'
-  if (!story.met) return 'The old school bus has its lights on. Try Darkning beside it at the Fork.'
-  if (story.flower === 'picked') return 'Take the duskbell to Mum at the apothecary.'
+  if (!story.met) return story.visit === 'sent'
+    ? 'Check the school bus at the Fork, south of home. Look for a pair of eyes and cast nearby.'
+    : 'Talk to Mum at the cottage counter or follow the headlights south to the Fork.'
+  if (story.flower === 'picked') return 'Bring the duskbell essence home to Mum.'
+  if (story.visit !== 'essence') return 'Ask Mum how to stretch your shadow.'
   if (story.flower === 'found') return 'Pick the violet flower whose shadow reached for you.'
-  return 'Visit Mum. Try Darkning near the violet flowers in the Glade and watch their shadows.'
+  return 'Bring Mum the essence of a duskbell from the Glade. Watch the violet flowers’ shadows.'
 }
 
 export function mum(story: Passenger) {
-  if (story.rescued) return 'Two little eyes under your boots. Does your friend take sugar?'
+  if (story.rescued) return 'I’ve set out a third cup for Moth.'
   if (story.dose) return 'One dose, love. Line your shadow up with the bus step before you drink.'
-  if (!story.met) return 'The bus at the Fork has its lights on again. They went out the year I was your age.'
+  if (!story.met) return 'Follow the path south to the Fork. See if anyone’s still on that bus.'
   if (story.flower === 'picked') return 'A duskbell! I can stretch your shadow all the way to that step.'
-  return 'I can brew Longshadow. Cast Darkning by the violet flowers and find me a duskbell. The trick is getting it to let go of you.'
+  return 'Bring me a duskbell from the Glade. You’ll need to see its shadow to catch its essence.'
 }
 
 export type Line = [speaker: 'Gigi' | 'Moth' | 'Mum' | '', words: string]
+
+// Pick the most advanced greeting. A trip straight to the Fork can skip the errand.
+export function greeting(story: Passenger): { visit: Passenger['visit']; lines: Line[] } | undefined {
+  if (story.rescued) return story.visit === 'returned' ? undefined : { visit: 'returned', lines: [
+    ['Gigi', 'There was one passenger left.'],
+    ['Mum', 'Does your friend take sugar?'],
+  ] }
+  if (story.dose) return
+  if (story.met) {
+    if (story.visit === 'essence') return
+    const lines: Line[] = [
+      ['Gigi', 'Mum, someone’s stuck on the bus. Can you make my shadow longer?'],
+    ]
+    if (story.flower === 'picked') {
+      lines.push(['Mum', 'Longshadow should do it. And you’ve already caught a duskbell’s essence! I can brew it for you now.'])
+    } else {
+      lines.push(
+        ['Mum', 'Longshadow should do it. Will you gather a duskbell for me?'],
+        ['Mum', 'I need its essence, love. You’ll have to see its shadow to catch that.'],
+        ['Gigi', 'How will I know which one?'],
+        ['Mum', 'Walk away. See which one comes with you.'],
+      )
+    }
+    return { visit: 'essence', lines }
+  }
+  if (!story.visit) return { visit: 'sent', lines: [
+    ['Mum', 'Welcome home, love. Can you see the lights through that window?'],
+    ['Gigi', 'The school bus?'],
+    ['Mum', 'They went out the year I was your age. Will you go south to the Fork and see if anyone’s still aboard?'],
+  ] }
+}
+
 export const firstMeeting: Line[] = [
   ['Gigi', 'Someone’s still on the bus…'],
-  ['Gigi', 'Oh! You can ride a leaf’s shadow.'],
-  ['Gigi', 'My shadow’s too short. Hang on. Mum can make things grow.'],
+  ['Gigi', 'Wait. You can stand on a shadow?'],
+  ['Gigi', 'Here, try mine.'],
+  ['Gigi', 'Too short. Stay there. I’ll ask Mum how to make it longer.'],
 ]
-const meeting: Line[] = [
-  ['Moth', 'You came back!'],
+export const reunion: Line[] = [
+  ['Moth', 'Hello, Gigi.'],
+  ['Gigi', 'How do you know my name?'],
+  ['Moth', 'I don’t know. I knew your footsteps first.'],
   ['Gigi', 'Have we met?'],
   ['Moth', 'You were taller.'],
-  ['Gigi', 'Where was this?'],
+  ['Gigi', 'What do I call you?'],
+  ['Moth', 'Moth.'],
+  ['Gigi', 'Is that your real name?'],
   ['Moth', 'I was hoping you’d know.'],
-  ['Gigi', 'What should I call you?'],
-  ['Moth', 'Could you try a few? I’ll see if I turn around.'],
-  ['Gigi', 'Moth?'],
-  ['', 'Moth turns around.'],
 ]
-export const replayMeeting = [...firstMeeting, ...meeting]
-export const reunion: Line[] = [
-  ...meeting,
-  ['', 'Learned Summon! Choose it on the spell bar to send Moth behind the windshield.'],
-]
+export const replayMeeting = [...firstMeeting, ...reunion]
 export const warning: Line[] = [
   ['Moth', '“In case of a rift, keep the children seated.”'],
   ['Gigi', 'Mum says nobody knew what a rift was back then.'],
@@ -111,6 +147,10 @@ export const observations = {
   bus: [
     'I know that sound. The doors always hissed twice.',
     'I counted the children. There are more shadows than seats.',
+  ],
+  bed: [
+    'Your shadow’s asleep. Shall I tell it you’re out?',
+    'I used to be afraid of the dark. I think I was right.',
   ],
   door: [
     'Your mother has a very comfortable shadow.',

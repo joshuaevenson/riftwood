@@ -47,7 +47,7 @@
       <h1><i></i><span id="area">Riftwood Glade</span><i></i></h1>
       <div class="tools">
         <div id="purse" class="frame"><svg><use href="#coin"/></svg><span class="gold"></span></div>
-        <button id="sound" class="frame" aria-label="Mute sound"><svg><use href="#volume"/></svg></button>
+        <button id="sound" class="frame" title="Toggle sound (M)" aria-keyshortcuts="M" aria-label="Mute sound"><svg><use href="#volume"/></svg></button>
         <button id="pause" class="frame" aria-label="Pause game" title="Pause (Esc)">
           <svg viewBox="0 0 16 16"><path fill="currentColor" d="M3 2h4v12H3zM10 2h4v12h-4z"/></svg>
         </button>
@@ -59,18 +59,19 @@
         <path fill="currentColor" d="M2 2h3v3h4v3h6V5h4V2h3v4h-4v3h-4v3h-4V9H6V6H2z"/>
       </svg>
     </button>
-    <div id="hint" hidden><button class="frame" id="visit"><kbd>E</kbd> Potion shop</button></div>
+    <div id="hint" hidden><button class="frame" id="visit"><kbd>E</kbd> <span>Enter home</span></button></div>
     <button class="frame" id="action" hidden><kbd>E</kbd><span></span></button>
+    <p id="rift-message" class="frame" role="status" hidden>Gigi • I’ll need to learn Rift Walking to get through here.</p>
     <p id="note" class="frame" role="status" hidden></p>
     <p id="level-up" class="frame" role="status" hidden></p>
     <footer class="frame">
       <div class="slot">
         <button id="cast"><kbd>Space</kbd><img src="./bolt.svg" alt=""><span>Darkning</span></button>
-        <button class="choose" id="choose-spell" aria-label="Choose spell" aria-haspopup="dialog" title="Change spell (1)" hidden></button>
+        <button class="choose" id="choose-spell" aria-label="Choose spell" aria-haspopup="dialog" title="Change spell (1)" aria-keyshortcuts="1" hidden><kbd>1</kbd></button>
       </div>
       <div class="slot">
         <button id="drink"><kbd>Q</kbd><svg><use href="#potion"/></svg><span>Healing</span><small id="count"></small></button>
-        <button class="choose" id="choose-potion" aria-label="Choose potion" aria-haspopup="dialog" title="Change potion (2)" hidden></button>
+        <button class="choose" id="choose-potion" aria-label="Choose potion" aria-haspopup="dialog" title="Change potion (2)" aria-keyshortcuts="2" hidden><kbd>2</kbd></button>
       </div>
       <button id="open-skills" aria-haspopup="dialog"><kbd>K</kbd>
         <svg viewBox="0 0 22 18" aria-hidden="true">
@@ -127,7 +128,7 @@
             <svg><use href="#potion"/></svg>
             <div><strong>Healing potion</strong><p id="healing"></p></div>
           </div>
-          <button class="frame primary" id="buy">Buy for 5 <svg><use href="#coin"/></svg></button>
+          <button class="frame primary" id="buy">Brew for <span id="price"></span> <svg><use href="#coin"/></svg></button>
           <p id="stock" role="status"></p>
         </div>
         <div id="help" hidden>
@@ -137,8 +138,9 @@
           </div>
           <p>Move with WASD, arrow keys, or tap the ground.</p>
           <p>Tap the gold arrow or walk along the path to travel.</p>
-          <p>Space casts your spell. Q drinks your potion. Switch with 1 or 2, or tap the arrows on the bar.</p>
-          <p>Tap to interact or press E nearby. Cast magic to see what’s hidden.</p>
+          <p>Space casts your spell. Q drinks your potion. 1 switches spells. 2 switches potions.</p>
+          <p>Darkning fires at nearby raptors. Cast freely to see what’s hidden. Tap or press E to interact.</p>
+          <p class="keyboard-help">Menus • Arrows to move, Enter to choose, Esc to go back. M toggles sound in play.</p>
         </div>
         <p id="message" hidden></p>
         <button id="resume" class="frame">Resume</button>

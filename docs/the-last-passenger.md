@@ -1,18 +1,20 @@
 # The Last Passenger
 
-**Opening storyboard · proposed revision**
+**Opening storyboard · playable**
 
 Riftwood Glade → Home → Riftwood Fork → Home → Glade → Home → Fork
 
 Gigi uses magic to kill a dinosaur. By the end of the same afternoon she’s using it to help a ghost cross six inches of sunlight.
 
-The stills below show the existing shadow effects. The staging, home interior and dialogue describe the next version. [The playable build](../AGENTS.md#current-playable-version) still opens the shop at the cottage door.
+This storyboard follows the player’s discoveries. See the [game guide](../AGENTS.md#current-playable-version) for controls, saves and tuning.
 
 ## 1 · Something in the grass
 
-**Wide shot, Glade.** Gigi faces the path. A raptor lifts its head, turns and starts coming straight for her. Give her time to move before the first bite. When it comes within reach, the Darkning slot pulses and a bolt jumps from her hand. As she moves, she leaves a streak of shadow. The violet flowers throw long shadows of their own. One reaches back. Let it catch her cloak if she’s close enough.
+**Wide shot, Glade.** Gigi faces the path. A raptor lifts its head, turns and starts coming straight for her. Give her time to move before the first bite. When it comes within reach, the Darkning slot pulses and a bolt jumps from her hand. The violet flowers throw long shadows of their own. One reaches back. Let it catch her cloak if she’s close enough.
 
 On the last hit, coins fly to the purse. **+10 gold**. Let the grass go quiet. Leave the cottage, rift and south path open.
+
+![Gold flying toward the purse while flower shadows linger after the fight](stills/glade.jpg)
 
 The player has seen where the bolt came from and what the kill paid. They can find the hits they earned in Skills later. No tutorial interrupts the fight.
 
@@ -22,7 +24,9 @@ The player has seen where the bolt came from and what the kill paid. They can fi
 
 **Enter the cottage.** The door opens into one walkable room. Warm lamplight falls across Mum’s apothecary bench. Beyond a curtain is Gigi’s bedroom, all black lace, violet candles and a little iron bed with red ribbons tied to the posts. The same ribbons are in her hair. When she walks past, her shadow climbs into bed and pulls the quilt up to its chin.
 
-On the first visit a box opens beside Mum. The player advances each line.
+![Mum greets Gigi at home beside the apothecary counter](stills/welcome.jpg)
+
+Gigi can go straight to her room or leave without a word. Walk up to the counter and press **E**, or tap Mum to approach and talk. The speech bubble moves beside whoever is speaking. The player advances each line.
 
 > **Mum** — Welcome home, love. Can you see the lights through that window?
 >
@@ -30,13 +34,13 @@ On the first visit a box opens beside Mum. The player advances each line.
 >
 > **Mum** — They went out the year I was your age. Will you go south to the Fork and see if anyone’s still aboard?
 
-**Pause now says** *Check the school bus at the Fork, south of home.* Going straight back out is fine. Talking to Mum at the bench also offers **Brew Healing · 10 gold**. One raptor pays for one bottle. Spending every coin is safe.
+**Pause now says** *Check the school bus at the Fork, south of home. Look for a pair of eyes and cast nearby.* The counter menu opens after the conversation and offers **Brew Healing · 10 gold**. One raptor pays for one bottle. Spending every coin is safe.
 
 ## 3 · Did you see that?
 
 **Wide shot, Fork.** A raptor closes in on either branch. Each bolt lights the bus windows across the clearing. Children fill the seats. There’s a face drawn on the glass. A small winged shape moves against the light.
 
-![Children in the windows and Moth at the step](stills/windows.jpg)
+![Moth appears in the bus windows during the fight across the Fork](stills/fork.jpg)
 
 Hold the last flash long enough to look up from the gold popup. The children fade. Two eyes follow Gigi from window to window. The headlights stay on. No conversation starts mid-fight.
 
@@ -46,24 +50,30 @@ Hold the last flash long enough to look up from the gold popup. The children fad
 
 **Close to the step.** It’s safe here. The same violet flicker Gigi saw on her spell slot runs along the sill. Cast again, even into empty air. On touch, tapping the eyes walks Gigi to the step. When she’s close enough, pulse the spell icon and its Space key together. This time the little shape comes out from under the seats.
 
+![Children in the windows and Moth at the step](stills/windows.jpg)
+
 ![Moth riding the shadow beneath a drifting leaf](stills/ride.jpg)
 
 He stops at the bright step. A leaf drifts by. He rides its shadow, then scrambles back. Let this loop while the player watches. When Gigi shifts sideways he follows the tip of her shadow. A thin stripe of light always separates them.
 
+> **Gigi** — Someone’s still on the bus…
+>
 > **Gigi** — Wait. You can stand on a shadow?
 >
 > **Gigi** — Here, try mine.
 >
 > *He leans out. The gap is just too wide.*
 >
-> **Gigi** — Stay there. I’ll ask Mum how to make it longer.
+> **Gigi** — Too short. Stay there. I’ll ask Mum how to make it longer.
 
 **Pause now says** *Ask Mum how to stretch your shadow.* The player has a reason to go home.
 
 ## 5 · Bring me the part that moves
 
-**Back at the bench.** Mum sets out an empty bottle.
+**Back at the bench.** Talk to Mum about the passenger.
 
+> **Gigi** — Mum, someone’s stuck on the bus. Can you make my shadow longer?
+>
 > **Mum** — Longshadow should do it. Will you gather a duskbell for me?
 >
 > **Mum** — I need its essence, love. You’ll have to see its shadow to catch that.
@@ -80,7 +90,7 @@ He stops at the bright step. A leaf drifts by. He rides its shadow, then scrambl
 
 Picking the duskbell makes it squeak. Its shadow snaps loose and winds around Gigi’s wrist. It stays there on the short walk home. At the bench it unwinds into Mum’s bottle. **One free dose of Longshadow.** Essence is the part of the flower we saw move. There’s no second ingredient to collect.
 
-> **Mum** — Stand between the lamp and the bus, love. When your shadow points at the step, drink.
+> **Mum** — One dose of Longshadow. Stand between the lamp and the bus, love. When your shadow points at the step, drink.
 
 ## 6 · Hello, Gigi
 
@@ -112,7 +122,7 @@ Close the conversation. **Learned Summon** appears with the moth icon in the ski
 
 ## 7 · A job only Moth can do
 
-**Pause now says** *Send Moth behind the windshield at the Fork.*
+**Pause now says** *Something’s tucked behind the bus windshield. Cast Summon by the bus.*
 
 **First Summon at the bus.** Moth slips behind the dashboard.
 
@@ -124,7 +134,7 @@ Close the conversation. **Learned Summon** appears with the moth icon in the ski
 
 The rescue is complete. The bus has given us a bigger question. **Who knew enough to write that warning?** Leave room for the possibility that Gigi saw another day entirely. The True World can show her things hidden, past or still to come.
 
-**Back home, if the player visits.** Mum sets out a third cup.
+**Back home, if the player visits.** Mum has set out a third cup. Speak to her at the counter to tell her about the rescue.
 
 > **Gigi** — There was one passenger left.
 >
@@ -141,6 +151,8 @@ Let this be the whole welcome. No new errand.
 > **Gigi** — A lap?
 >
 > **Moth** — I think there was a cat.
+>
+> **By the bed** — Your shadow’s asleep. Shall I tell it you’re out?
 >
 > **In the grass** — I used to hold my breath past graveyards. I’m very good at it now.
 
@@ -166,7 +178,7 @@ Moth is someone’s ghost. He can tell us what he sees. He can’t tell us who h
 
 ## Controls and playtest
 
-With **Darkning** equipped, Gigi fires automatically at a raptor in range. **Space** or a tap still casts freely for investigation. Keep a raptor tap for choosing a target. Only hits earn practice. With **Summon** equipped, Gigi calls Moth on request. **1** cycles spells, **2** cycles potions, **Q** drinks. Keep the touch selectors and one visible slot of each kind. Switching never spends a dose.
+With **Darkning** equipped, Gigi fires automatically at a raptor in range. **Space** or a tap still casts freely for investigation. Keep a raptor tap for choosing a target. Only hits earn practice. With **Summon** equipped, Gigi calls Moth on request. **1** cycles spells, **2** cycles potions, **Q** drinks. Keep the touch selectors and one visible slot of each kind. Switching never spends a dose or interrupts movement. The player can complete every step by keyboard. Menus take arrows or Tab, Enter or Space to choose, and Esc to go back.
 
 **Repeatable clues.** Casts reveal the True World even when they miss. Refresh a glimpse on repeated casts. Let a discovery take priority over “Move closer to the raptor.” A shadow that holds on can carry something home.
 

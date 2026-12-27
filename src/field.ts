@@ -1,10 +1,11 @@
 export const width = 1672
 export const height = 941
 export const door = { x: 469, y: 450 }
+export const counter = { x: 463, y: 562 }
 export const rift = { x: 1309, y: 395 }
 export const reach = 239
 
-export type Area = 'glade' | 'fork'
+export type Area = 'glade' | 'fork' | 'home'
 export type Point = { x: number; y: number }
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
@@ -27,6 +28,7 @@ const forkSouth = [
 ]
 export const exits = {
   glade: { x: 836, y: 832, to: 'fork' },
+  home: { x: 836, y: 832, to: 'glade' },
   fork: { x: 836, y: 160, to: 'glade' },
 } as const
 
@@ -42,6 +44,11 @@ function edgeAt(x: number, edge: number[][]) {
   return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
 }
 export function walkable(area: Area, point: Point): Point {
+  if (area === 'home') {
+    const x = Math.max(206, Math.min(1460, point.x))
+    const bottom = Math.abs(x - exits.home.x) < 100 ? exits.home.y : 779
+    return { x, y: Math.max(504, Math.min(bottom, point.y)) }
+  }
   const north = area === 'glade' ? gladeNorth : forkNorth
   const south = area === 'glade' ? gladeSouth : forkSouth
   const x = Math.max(north[0][0], Math.min(north[north.length - 1][0], point.x))

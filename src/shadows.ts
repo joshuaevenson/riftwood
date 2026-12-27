@@ -51,6 +51,9 @@ export class Shadows {
   private blooms: Phaser.GameObjects.Image[]
   private until = 0
   private metAt = 0
+  private brewing?: { from: Point; start: number }
+  private sleep = 0
+  private lastTime = 0
   private snapAt = -1
   private snapFrom = duskbell
   private vision?: Point
@@ -133,6 +136,9 @@ export class Shadows {
 
   reset() {
     this.metAt = 0
+    this.brewing = undefined
+    this.sleep = this.lastTime = 0
+    this.until = 0
     this.ground.clear()
     this.magic.clear()
     this.moth.setVisible(false)
@@ -152,6 +158,69 @@ export class Shadows {
   pick(p: Point, time: number) {
     this.snapAt = time
     this.snapFrom = { x: p.x, y: p.y - 28 }
+  }
+
+  brew(p: Point, time: number) {
+    this.brewing = { from: { x: p.x + 30, y: p.y - 44 }, start: time }
+  }
+
+  private essence(p: Point, t: number) {
+    const tip = { x: p.x + 30, y: p.y - 44 }
+    if (this.brewing) {
+      const f = clamp((t - this.brewing.start) / 1.1)
+      const bottle = { x: 574, y: 339 }
+      glow(this.magic, bottle, 65, lilac, f)
+      if (f === 1) {
+        if (t - this.brewing.start > 1.6) this.brewing = undefined
+        return
+      }
+      Object.assign(tip, between(this.brewing.from, bottle, f))
+      tip.y -= Math.sin(f * Math.PI) * 75
+    }
+    const g = this.magic
+    glow(g, tip, 34, lilac, 0.7)
+    for (let i = 0; i < 16; i++) {
+      const phase = i * 0.44 + t * 4
+      const x = tip.x + Math.cos(phase) * (11 + i * 0.5)
+      const y = tip.y + Math.sin(phase) * 7 + i - 8
+      g.fillStyle(night).fillRect(x - 4, y - 4, 8, 8)
+      if (!i) star(g, x, y, lilac, 1)
+    }
+  }
+
+  private home(p: Point, t: number, story: Passenger) {
+    const g = this.ground
+    const nearBed = p.x > 1110 && p.y < 690
+    this.sleep = clamp(this.sleep + (nearBed ? 1 : -1) * (t - this.lastTime) * 0.85)
+    this.lastTime = t
+    if (this.sleep) {
+      // The shadow climbs into bed on its own. The quilt rises under its chin.
+      const f = this.sleep
+      const head = between(p, { x: 1350, y: 263 }, f)
+      shade(g, p, head, 0.7 * (1 - f), 22)
+      g.fillStyle(night, 0.93).fillEllipse(head.x, head.y, 72, 64)
+      for (const side of [-1, 1]) {
+        g.fillEllipse(head.x + side * 39, head.y - 11, 23, 30)
+          .fillEllipse(head.x + side * 45, head.y + 5, 15, 23)
+          .fillStyle(lilac).fillRect(head.x + side * 12 - 5, head.y, 10, f > 0.94 ? 3 : 9)
+          .fillStyle(night, 0.93)
+      }
+      if (f > 0.8) {
+        const y = Math.round(317 - (f - 0.8) * 180 + 2 * Math.sin(t * 3))
+        g.fillStyle(0x522355).fillRect(1295, y, 106, 330 - y)
+          .fillStyle(0xb975b5).fillRect(1295, y, 106, 6)
+        for (let i = 0; i < 5; i++) g.fillStyle(0x8d4586).fillRect(1304 + i * 20, y + 11, 8, 6)
+      }
+    }
+    if (story.rescued) {
+      for (const x of [285, 327, 369]) {
+        g.fillStyle(0x602e30).fillEllipse(x, 364, 35, 11)
+          .fillStyle(0xffe0b7).fillEllipse(x, 361, 33, 9).fillRect(x - 10, 346, 20, 15)
+          .fillStyle(0x743749).fillEllipse(x, 347, 17, 5)
+        const steam = Math.sin(t * 2 + x)
+        g.fillStyle(0xffefd9, 0.65).fillRect(x + steam * 4, 329, 4, 12).fillRect(x - steam * 3, 321, 4, 8)
+      }
+    }
   }
 
   private reveal(p: Point, range: number, t: number) {
@@ -215,8 +284,9 @@ export class Shadows {
 
   private windows(t: number) {
     const g = this.ground
-    const a = this.reveal(bus, 345, t)
-    if (!a) return
+    // A fight on either branch can light the windows across the whole Fork.
+    const a = this.vision ? clamp((this.until + 1.2 - t) / 1.1) : 0
+    if (!a) return 0
     for (const [i, x] of [225, 263, 299, 336].entries()) {
       const y = 144 - i * 5
       glow(g, { x, y }, 40, 0x80edff, a)
@@ -239,12 +309,14 @@ export class Shadows {
           .fillRect(x + 3, y - 1, 3, 4)
       }
     }
+    return a
   }
 
   private showMoth(at: Point, t: number, size = 1, angle = 0) {
     glow(this.magic, at, 50 * size, 0xa954ff, 0.74)
     this.moth
       .setVisible(true)
+      .setAlpha(1)
       .setPosition(at.x, at.y + Math.sin(t * 6) * 3)
       .setScale((0.61 + 0.08 * Math.sin(t * 15)) * size, 0.6 * size)
       .setAngle(angle)
@@ -252,10 +324,13 @@ export class Shadows {
 
   private fork(p: Point, t: number, story: Passenger, cross: number) {
     const g = this.ground
-    this.windows(t)
+    const flash = this.windows(t)
     if (story.rescued || cross > 1.95) {
       g.fillStyle(0xffefc0).fillRect(423, 117, 20, 13).fillStyle(0x7d5144).fillRect(427, 121, 11, 3)
-      if (!story.read) star(g, 434, 106 + Math.sin(t * 4) * 4, gold, 0.95)
+      if (!story.read) {
+        star(g, 434, 106 + Math.sin(t * 4) * 4, gold, 0.95)
+        if (byBus(p)) shade(g, p, between(p, { x: 434, y: 123 }, 0.77 + 0.14 * Math.sin(t * 2)), 0.56, 6)
+      }
       if (cross) this.showMoth({ x: p.x + 40, y: p.y - 93 }, t, 1.08)
       return
     }
@@ -320,6 +395,12 @@ export class Shadows {
           : between(p, { x: p.x + 40, y: p.y - 93 }, clamp((cross - 1.45) / 0.42))
       this.showMoth(at, t, 1.08)
     } else if (!story.met) {
+      if (near) star(g, 379, 193 + Math.sin(t * 4) * 4, lilac, pulse)
+      if (flash > 0.1) {
+        this.showMoth({ x: 305 + Math.sin(t * 3) * 69, y: 134 }, t, 0.88)
+        this.moth.setAlpha(flash)
+        return
+      }
       const x = 225 + Math.round(clamp((p.x - 380) / 460) * 3) * 37
       const y = 143 - (x - 225) * 0.13
       glow(g, { x, y }, 35, lilac)
@@ -364,8 +445,10 @@ export class Shadows {
     if (area === 'glade') this.glade(p, t, story)
     else {
       this.blooms.forEach((image) => image.setVisible(false))
-      this.fork(p, t, story, sequence === 'cross' ? elapsed : 0)
+      if (area === 'home') this.home(p, t, story)
+      else this.fork(p, t, story, sequence === 'cross' ? elapsed : 0)
     }
+    if (story.flower === 'picked' || this.brewing) this.essence(p, t)
     if (this.vision && t < this.until) {
       const a = clamp((this.until - t) / 2)
       for (let i = 0; i < 18; i++) {

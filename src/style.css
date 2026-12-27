@@ -82,8 +82,8 @@ kbd {
 }
 .slot button { gap: .5em; height: 100% }
 .slot:has(.choose:not([hidden])) { padding-right: .25em }
-.choose { width: 1.85em; border-radius: .2em; background: #413450 }
-.choose::before {
+.choose { min-width: 1.85em; padding: 0 .4em; border-radius: .2em; background: #413450 }
+.choose::after {
   content: ''; width: .72em; height: .45em; background: #ffda82;
   clip-path: polygon(0 100%, 0 67%, 17% 67%, 17% 33%, 33% 33%, 33% 0, 67% 0, 67% 33%, 83% 33%, 83% 67%, 100% 67%, 100% 100%);
 }
@@ -259,4 +259,47 @@ section:has(#skills:not([hidden])) { width: 26em; max-width: 92%; padding: 1.15e
   #help > p { margin: .4em 0 }
   #overlay h2, #quest, #mum { margin-bottom: .4em }
   #skills > p { margin: .55em 0 }
+}
+
+#rift-message {
+  position: absolute; right: 24%; top: 20%; width: 22%;
+  padding: .6em .8em; margin: 0; font-size: 1.55cqw;
+  --edge: #cf9eff; pointer-events: none;
+}
+#hint.counter { bottom: 53% }
+#conversation.at-home { inset: 0; background: #16061724 }
+#overlay button:focus-visible { outline: .12em solid #ffdc87; outline-offset: .08em }
+@media (pointer: coarse) { .keyboard-help { display: none } }
+#conversation.at-home #speech {
+  position: absolute; top: var(--speaker-y); left: calc(var(--speaker-x) + 6%);
+  translate: 0 -50%; width: 37%; min-height: 0; margin: 0;
+  font-size: 1.65cqw; --edge: #ffce86; gap: .6em;
+}
+.at-home #speech::before, #rift-message::after {
+  content: ''; position: absolute; right: 100%; top: 1.35em;
+  border: .55em solid transparent; border-right-color: var(--edge);
+}
+.at-home #speech::before { top: 50%; translate: 0 -50% }
+#conversation.at-home.reply #speech { --edge: #d4a4ff }
+.at-home.reply #speaker { color: #e6bdff }
+#rift-message::after { left: 100%; right: auto; border-color: transparent transparent transparent var(--edge) }
+.at-home #speaker { color: #ffce86 }
+.at-home #speaker-art { display: none }
+#level-up.learned::before {
+  background: url('/moth.svg') center / contain no-repeat; rotate: none;
+  width: 2em; height: 1.65em; vertical-align: middle;
+}
+@keyframes beckon {
+  50% { box-shadow: 0 0 .65em #b071ff, inset 0 0 .6em #ac63ed; background: #6e398a }
+}
+#cast.cooling, .beckon { border-radius: .3em; animation: beckon 1.25s infinite }
+#cast.cooling { animation-duration: .52s }
+@media (pointer: coarse), (max-width: 700px) {
+  #conversation.at-home #speech { width: 48%; font-size: 2.55cqw }
+  #rift-message { width: 34%; font-size: 2.4cqw }
+}
+@media (max-aspect-ratio: 1/1) {
+  #conversation.at-home #speech { width: 64%; font-size: 3.8cqw }
+  #conversation.at-home.reply #speech { width: min(61%, calc(92% - var(--speaker-x))); font-size: 3.65cqw }
+  #rift-message { width: 53%; font-size: 3.7cqw }
 }
